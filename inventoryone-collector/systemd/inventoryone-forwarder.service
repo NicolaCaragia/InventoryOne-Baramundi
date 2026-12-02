@@ -1,0 +1,19 @@
+[Unit]
+Description=InventoryOne forwarder (consegna a InventoryOne i rapporti archiviati)
+After=network-online.target tornado-engine.service
+Wants=network-online.target
+
+[Service]
+User=tornado
+Group=tornado
+ExecStart=/usr/bin/python3 /opt/inventoryone-collector/forwarder.py
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/inventoryone-collector
+
+[Install]
+WantedBy=multi-user.target

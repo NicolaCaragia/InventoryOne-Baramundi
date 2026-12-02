@@ -1,0 +1,21 @@
+# Tornado Webhook Collector della VM collector (installato in /etc/tornado_webhook_collector/).
+# Ascolta solo sulla macchina stessa: da Internet si arriva passando da Caddy (HTTPS).
+
+[logger]
+# "warn", non "info": a livello info il collector scrive nel log l'indirizzo completo di ogni richiesta, token compreso.
+level = "warn"
+stdout_output = true
+
+[logger.tracing_elastic_apm]
+apm_output = false
+apm_server_url = "http://localhost:8200"
+
+[webhook_collector]
+# eventi tenuti in memoria se l'engine è fermo (al suo riavvio vengono consegnati)
+message_queue_size = 10000
+server_bind_address = "127.0.0.1"
+server_port = 8080
+
+[webhook_collector.tornado_connection_channel]
+tcp_socket_ip = "127.0.0.1"
+tcp_socket_port = 4747

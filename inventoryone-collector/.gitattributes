@@ -1,0 +1,10 @@
+# file per Linux: fine riga Unix anche se il repository è scaricato su Windows
+*.sh text eol=lf
+*.py text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.template text eol=lf
+*.service text eol=lf
+bin/collector-client text eol=lf
+# PowerShell 5.1 (laboratorio): fine riga Windows, file in UTF-8 con BOM
+*.ps1 text eol=crlf

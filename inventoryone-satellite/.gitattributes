@@ -1,0 +1,4 @@
+# PowerShell 5.1: fine riga Windows (i file .ps1 sono in UTF-8 con BOM)
+*.ps1 text eol=crlf
+# Python portabile: salvato byte per byte, senza conversioni di fine riga
+python/** -text

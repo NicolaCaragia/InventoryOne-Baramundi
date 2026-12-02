@@ -1,0 +1,5 @@
+# file per Linux: fine riga Unix anche se il repository è scaricato su Windows
+*.sh text eol=lf
+*.py text eol=lf
+*.ini text eol=lf
+*.mako text eol=lf

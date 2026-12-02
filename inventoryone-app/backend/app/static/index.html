@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>InventoryOne</title>
+<link rel="icon" type="image/svg+xml" href="static/logo.svg">
+<link rel="stylesheet" href="static/tokens.css">
+<script src="static/d3.min.js"></script>
+<script src="static/runtime.js"></script>
+<script src="static/adapter.js"></script>
+</head>
+<body>
+<div id="dash-root">
+<style>
+  #dash-root { --dash-gutter: clamp(12px, 3vw, 28px); }
+  .inv { max-width: 1500px; margin-inline: auto; font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; align-items: flex-start; gap: var(--cds-gap-lg); }
+  .inv .inv-content { flex: 1 1 0; min-width: 0; }
+  .inv .inv-side { flex: 0 0 15rem; position: sticky; top: var(--cds-gap-md); display: flex; flex-direction: column; gap: var(--cds-gap-md); max-height: calc(100vh - 2 * var(--cds-gap-md)); overflow: auto; }
+  .inv [hidden] { display: none !important; }
+  .inv .inv-brand { display: flex; align-items: center; gap: 10px; padding: 2px 4px 0; color: var(--color-fg); text-decoration: none; }
+  .inv .inv-brand img { flex: 0 0 auto; border-radius: 9px; }
+  .inv .inv-brand span { font-family: var(--font-anthropic-serif); font-size: 22px; line-height: 1.1; letter-spacing: -.01em; }
+  .inv .inv-nav { display: flex; flex-direction: column; gap: 2px; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); box-sizing: border-box; }
+  .inv .inv-navtitle { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: var(--cds-pad-xs) var(--cds-pad-sm); }
+  .inv .inv-navitem { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: var(--cds-pad-sm); border-radius: var(--cds-radius); cursor: pointer; font-size: var(--cds-font-size-body); color: var(--color-fg-muted); }
+  .inv .inv-navitem:hover { background: color-mix(in srgb, var(--color-fg) 6%, transparent); color: var(--color-fg); }
+  .inv .inv-navitem[aria-current="page"] { background: color-mix(in srgb, var(--color-fg) 12%, transparent); color: var(--color-fg); font-weight: 500; }
+  .inv .inv-navitem:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 1px; }
+  .inv .inv-navitem svg { flex: 0 0 18px; }
+  .inv .inv-navgroup { display: flex; align-items: center; gap: 10px; padding: var(--cds-pad-sm); color: var(--color-fg-muted); font-size: var(--cds-font-size-body); }
+  .inv .inv-navgroup svg { flex: 0 0 18px; }
+  .inv .inv-navowners { display: contents; }
+  .inv .inv-whoami { margin: var(--cds-gap-sm) 0 0; padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); border-top: 1px solid var(--color-border-line); word-break: break-all; }
+  .inv .inv-off { display: none; }
+  .inv .inv-navsub { display: flex; flex-direction: column; gap: 2px; margin-left: 0; }
+  .inv .inv-navsub .inv-navitem { padding: var(--cds-pad-xs) var(--cds-pad-sm); }
+  .inv .inv-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-lg); }
+  .inv .inv-top select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 12rem; max-width: 100%; }
+  .inv h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+  .inv .inv-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .inv h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 2px; }
+  .inv .inv-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0 0 var(--cds-gap-md); }
+  .inv .inv-home { display: grid; gap: var(--cds-gap-md); grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .inv .inv-list { margin: 0; }
+  .inv .inv-list .inv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--cds-gap-sm); }
+  .inv .inv-list .inv-count { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .inv .inv-list input[type=search] { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); margin-bottom: var(--cds-gap-sm); }
+  .inv .inv-list .inv-scroll { max-height: min(70vh, 40rem); }
+  .inv th button { all: unset; cursor: pointer; }
+  .inv th button:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 2px; }
+  .inv th[aria-sort="ascending"] button::after { content: " ↑"; }
+  .inv th[aria-sort="descending"] button::after { content: " ↓"; }
+  .inv td.inv-code { color: var(--color-fg-muted); white-space: nowrap; }
+  .inv td.inv-num, .inv th.inv-num { text-align: right; }
+  .inv .inv-scroll { overflow: auto; max-height: 15rem; }
+  .inv table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); }
+  .inv th, .inv td { text-align: left; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); }
+  .inv th { position: sticky; top: 0; background: var(--color-panel); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  .inv td { font-variant-numeric: tabular-nums; }
+  .inv tbody tr { cursor: pointer; }
+  .inv tbody tr:hover { background: color-mix(in srgb, var(--color-fg) 4%, transparent); }
+  .inv tbody tr.inv-sel { background: color-mix(in srgb, var(--color-fg) 8%, transparent); font-weight: 500; }
+  .inv .inv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: var(--cds-gap-md); }
+  .inv .inv-pie { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-md); min-height: 160px; }
+  .inv .inv-pie svg { flex: 0 0 150px; width: 150px; max-width: 100%; height: auto; }
+  .inv .inv-pie ul { list-style: none; margin: 0; padding: 0; flex: 1 1 8rem; min-width: 0; font-size: var(--cds-font-size-caption); }
+  .inv .inv-pie li { display: flex; align-items: center; gap: var(--cds-gap-xs); padding: 2px 0; }
+  .inv .inv-pie li .sw { flex: 0 0 10px; height: 10px; border-radius: 2px; }
+  .inv .inv-pie li .nm { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv .inv-pie li .ct { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+  .inv .inv-pie .inv-tip { position: absolute; pointer-events: none; display: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+  .inv .inv-tree .inv-tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .inv .inv-pie .inv-tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .inv .inv-top h1 { flex: 1 1 100%; order: 3; }
+  .inv .inv-btn { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-md); cursor: pointer; }
+  .inv .inv-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--color-fg) 6%, var(--color-panel)); }
+  .inv .inv-btn:disabled { opacity: .45; cursor: not-allowed; }
+  .inv .inv-btn:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 2px; }
+  .inv h2.inv-dtitle { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0 0 var(--cds-gap-md); }
+  .inv .inv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-md); }
+  .inv .inv-kpi { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md) var(--cds-pad-lg); }
+  .inv .inv-kpi span { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .inv .inv-kpi b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+  .inv h2.inv-sect { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: var(--cds-gap-lg) 0 2px; }
+  .inv .inv-vcard .inv-scroll, .inv #v-elenco .inv-scroll.inv-tall { max-height: none; }
+  .inv .inv-dcard { margin-bottom: var(--cds-gap-md); }
+  .inv .inv-bars { position: relative; display: grid; gap: var(--cds-gap-md); }
+  .inv .inv-brow { display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr 3rem; align-items: center; column-gap: var(--cds-gap-sm); }
+  .inv .inv-brow .vn { font-size: var(--cds-font-size-body); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv .inv-brow .bar { display: flex; gap: 2px; height: 28px; }
+  .inv .inv-brow .bar div { border-radius: 3px; min-width: 4px; }
+  .inv .inv-brow .tot { text-align: right; font-variant-numeric: tabular-nums; color: var(--color-fg); font-weight: 600; font-size: var(--cds-font-size-heading); }
+  .inv .inv-brow .chips { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); margin-top: 6px; }
+  .inv .inv-brow .chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--cds-font-size-body); }
+  .inv .inv-brow .chip .sw { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 12px; }
+  .inv .inv-brow .chip .n { font-weight: 600; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--color-fg) 10%, transparent); border-radius: 999px; padding: 0 8px; min-width: 1.5rem; text-align: center; }
+  .inv .inv-bars .inv-tip { position: absolute; pointer-events: none; display: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+  .inv .inv-bars .inv-tip .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .inv table.inv-detail td:first-child { font-weight: 500; white-space: nowrap; }
+.inv .inv-open { cursor: pointer; transition: border-color var(--cds-dur-slow); }
+  .inv .inv-open:hover { border-color: var(--color-fg-muted); }
+  .inv .inv-open:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 2px; }
+  .inv .inv-vgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--cds-gap-md); margin-bottom: var(--cds-gap-md); align-items: start; }
+  .inv .inv-vers { display: grid; gap: var(--cds-gap-sm); }
+  .inv .inv-vrow { display: grid; grid-template-columns: minmax(4rem, 9rem) 1fr 6.5rem; align-items: center; column-gap: var(--cds-gap-sm); }
+  .inv .inv-vrow .vl { font-size: var(--cds-font-size-body); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv .inv-vrow .vbar { height: 24px; border-radius: 3px; min-width: 4px; }
+  .inv .inv-vrow .vn { text-align: right; font-variant-numeric: tabular-nums; }
+  .inv .inv-vrow .vn b { font-size: var(--cds-font-size-heading); font-weight: 600; margin-right: 6px; }
+  .inv .inv-vrow .vn span { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .inv .inv-dcard .inv-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--cds-gap-sm); }
+  .inv .inv-dcard .inv-count { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .inv .inv-dcard input[type=search] { width: 100%; box-sizing: border-box; font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); margin-bottom: var(--cds-gap-sm); }
+  .inv .inv-scroll.inv-tall { max-height: 26rem; }
+  .inv table.inv-vclients td.inv-num, .inv table.inv-vclients th.inv-num { text-align: right; }
+.inv .inv-logo { display: inline-flex; width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+  .inv .inv-logo svg { width: 100%; height: 100%; fill: currentColor; }
+  .inv h2.inv-dtitle .inv-logo { width: 30px; height: 30px; vertical-align: -3px; }
+  /* dettaglio compatto: niente a capo */
+  .inv .inv-kpis { gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+  .inv #dettaglio .inv-kpi, .inv #fornitore .inv-kpi { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); padding: var(--cds-pad-sm) var(--cds-pad-md); white-space: nowrap; }
+  .inv #dettaglio .inv-kpi span, .inv #fornitore .inv-kpi span { display: inline; }
+  .inv h2.inv-dtitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: var(--cds-gap-sm); }
+  .inv #dettaglio .inv-dcard, .inv #fornitore .inv-dcard, .inv #fornitore .inv-vgrid > .inv-card { padding: var(--cds-pad-md); margin-bottom: var(--cds-gap-sm); }
+  .inv #dettaglio .inv-dcard > h2, .inv #fornitore .inv-card > h2 { display: inline-block; margin: 0 var(--cds-gap-sm) var(--cds-gap-sm) 0; }
+  .inv #dettaglio .inv-dcard > .inv-note, .inv #fornitore .inv-card > .inv-note { display: inline-block; margin: 0 0 var(--cds-gap-sm); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+  .inv #fornitore .inv-vgrid { gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+  .inv .inv-bars { overflow-x: auto; gap: var(--cds-gap-sm); }
+  .inv .inv-brow { grid-template-columns: minmax(4.5rem, 8rem) minmax(6rem, 1fr) auto 2.5rem; column-gap: var(--cds-gap-md); }
+  .inv .inv-brow .bar { height: 22px; }
+  .inv .inv-brow .chips { grid-column: 3; grid-row: 1; margin: 0; flex-wrap: nowrap; white-space: nowrap; gap: var(--cds-gap-md); }
+  .inv .inv-brow .chip { white-space: nowrap; font-size: var(--cds-font-size-caption); }
+  .inv .inv-brow .tot { grid-column: 4; grid-row: 1; }
+  .inv table.inv-detail td { white-space: nowrap; padding: 3px var(--cds-pad-sm); }
+  .inv #d-elenco .inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr)); gap: var(--cds-gap-sm); align-items: stretch; }
+  .inv #d-elenco .inv-vcard { position: relative; margin: 0; min-width: 0; padding: var(--cds-pad-md); }
+  .inv #d-elenco .inv-vcard > h2 { margin: 0 0 var(--cds-gap-xs); white-space: nowrap; }
+  .inv #d-elenco .inv-vcard > .inv-note { position: absolute; top: var(--cds-pad-md); right: var(--cds-pad-md); margin: 0; white-space: nowrap; }
+  .inv h2.inv-sect { margin: var(--cds-gap-md) 0 2px; }
+  .inv #d-elenco > .inv-note { margin-bottom: var(--cds-gap-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inv .inv-brow .bar div.pick { cursor: pointer; }
+  .inv .inv-brow button.chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 1px 6px; border-radius: var(--cds-radius); cursor: pointer; font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  .inv .inv-brow button.chip:hover { background: color-mix(in srgb, var(--color-fg) 8%, transparent); }
+  .inv .inv-brow button.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--color-fg) 14%, transparent); font-weight: 500; }
+  .inv .inv-brow button.chip:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 1px; }
+  .inv tr.inv-hl td { background: color-mix(in srgb, var(--color-fg) 14%, transparent); font-weight: 500; }
+  .inv .inv-seg { float: right; display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; margin-left: var(--cds-gap-sm); }
+  .inv .inv-seg button { all: unset; box-sizing: border-box; cursor: pointer; padding: 3px var(--cds-pad-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
+  .inv .inv-seg button + button { border-left: 1px solid var(--color-border-line); }
+  .inv .inv-seg button:hover { color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+  .inv .inv-seg button[aria-pressed="true"] { color: var(--color-fg); font-weight: 500; background: color-mix(in srgb, var(--color-fg) 12%, transparent); }
+  .inv .inv-seg button:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: -2px; }
+  .inv .inv-tree { position: relative; clear: both; }
+  .inv .inv-tree .tg { position: absolute; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px; font-weight: 500; }
+  .inv .inv-tree .tc { position: absolute; box-sizing: border-box; border-radius: var(--cds-radius); border: 1px solid; padding: 3px 6px; overflow: hidden; white-space: nowrap; cursor: pointer; color: var(--color-fg); display: flex; flex-direction: column; justify-content: space-between; text-align: left; font: inherit; }
+  .inv .inv-tree .tc .tv { font-size: var(--cds-font-size-caption); overflow: hidden; text-overflow: ellipsis; }
+  .inv .inv-tree .tc .tn { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .inv .inv-tree .tc:hover { filter: brightness(1.06); }
+  .inv .inv-tree .tc:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+  .inv .inv-tree .inv-tip { position: absolute; pointer-events: none; display: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 2; }
+  .inv .inv-navcoll .inv-navitem[aria-expanded] { gap: 6px; padding: var(--cds-pad-xs) var(--cds-pad-sm); }
+  .inv .inv-navcoll .inv-navitem svg { flex: 0 0 14px; transition: transform var(--cds-dur-slow); }
+  .inv .inv-navcoll .inv-navitem[aria-expanded="true"] { color: var(--color-fg); font-weight: 500; }
+  .inv .inv-navcoll .inv-navitem[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .inv .inv-subclients { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 6px 10px; padding-left: 8px; border-left: 1px solid var(--color-border-line); }
+  .inv .inv-subclients .inv-navitem { padding: 3px var(--cds-pad-sm); font-size: var(--cds-font-size-caption); display: block; }
+  .inv .inv-subclients .inv-navitem span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inv .inv-dhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm) var(--cds-gap-md); margin-bottom: var(--cds-gap-sm); }
+  .inv .inv-dhead h2.inv-dtitle { flex: 1 1 auto; min-width: 0; max-width: 100%; margin: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .inv .inv-tech { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 4px 14px 4px 10px; font-size: var(--cds-font-size-body); }
+  .inv .inv-tech svg { flex: 0 0 18px; color: var(--color-fg-muted); }
+  .inv .inv-tech .tl { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .inv .inv-tech .tn { font-weight: 500; }
+  .inv .inv-pies { clear: both; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--cds-gap-sm); }
+  .inv .inv-pcell { border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); min-width: 0; }
+  .inv .inv-pcell .ph { display: flex; align-items: center; font-weight: 500; margin-bottom: var(--cds-gap-sm); white-space: nowrap; }
+  .inv .inv-pie li.pick { cursor: pointer; border-radius: var(--cds-radius); padding: 2px 4px; }
+  .inv .inv-pie li.pick:hover { background: color-mix(in srgb, var(--color-fg) 8%, transparent); }
+  .inv .inv-pie li.pick[aria-pressed="true"] { background: color-mix(in srgb, var(--color-fg) 14%, transparent); font-weight: 500; }
+  .inv .inv-pie li.pick:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 1px; }
+  .inv .inv-vlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--cds-gap-sm); align-items: stretch; }
+  .inv .inv-vlist .vb { margin: 0; min-width: 0; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-sm) var(--cds-pad-xs); }
+  .inv .inv-vlist .vh { display: flex; align-items: center; padding: 0 6px; margin-bottom: 4px; font-weight: 500; white-space: nowrap; }
+  .inv .inv-vlist .vh .vt { margin-left: auto; padding-left: 8px; color: var(--color-fg-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .inv .inv-vlist .vr { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; padding: 3px 8px; margin-bottom: 4px; border: 1px solid color-mix(in srgb, var(--color-fg) 12%, transparent); border-radius: 8px; cursor: pointer; font-size: var(--cds-font-size-body); white-space: nowrap; }
+  .inv .inv-vlist .vr .sw { width: 10px; height: 10px; border-radius: 2px; }
+  .inv .inv-vlist .vr .vv { overflow: hidden; text-overflow: ellipsis; }
+  .inv .inv-vlist .vr .vc { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .inv .inv-vlist .vr:hover { border-color: color-mix(in srgb, var(--color-fg) 35%, transparent); }
+  .inv .inv-vlist .vr[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--color-fg); }
+  .inv .inv-vlist .vr:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 1px; }
+  .inv .inv-actform { display: grid; gap: var(--cds-gap-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); margin-bottom: var(--cds-gap-sm); }
+  .inv .inv-actform[hidden] { display: none; }
+  .inv .inv-actform .af-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--cds-gap-sm); }
+  .inv .inv-actform label { display: grid; gap: 3px; min-width: 0; }
+  .inv .inv-actform label span { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .inv .inv-actform input, .inv .inv-actform textarea { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 0; width: 100%; box-sizing: border-box; resize: vertical; }
+  .inv .inv-actform .af-err { margin: 0; min-height: 0; color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  .inv .inv-actform .af-err:empty { display: none; }
+  .inv .inv-actform .af-btns { display: flex; gap: var(--cds-gap-sm); }
+  .inv .inv-btn.af-save, .inv .inv-btn.af-save:hover:not(:disabled) { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  .inv .inv-act-empty { display: flex; flex-direction: column; align-items: center; gap: var(--cds-gap-xs); padding: var(--cds-pad-md) 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .inv .inv-act-plus { all: unset; box-sizing: border-box; width: 44px; height: 44px; border-radius: 999px; border: 1.5px dashed color-mix(in srgb, var(--color-fg) 40%, transparent); display: grid; place-items: center; font-size: 26px; line-height: 1; color: var(--color-fg-muted); cursor: pointer; }
+  .inv .inv-act-plus:hover { color: var(--color-fg); border-color: var(--color-fg); }
+  .inv .inv-act-plus:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 2px; }
+  .inv .inv-act-list { display: grid; }
+  .inv .inv-act-item { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: var(--cds-gap-md); align-items: baseline; padding: var(--cds-pad-xs) 0; border-top: 1px solid var(--color-border-line); }
+  .inv .inv-act-item:first-child { border-top: 0; }
+  .inv .inv-act-item .ad { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .inv .inv-act-item .an { font-weight: 500; }
+  .inv .inv-act-item .at { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .inv .inv-act-item a { white-space: nowrap; font-size: var(--cds-font-size-caption); color: var(--color-fg); text-decoration: underline; text-underline-offset: 2px; }
+  .inv .inv-act-list { padding-right: 2px; }
+  .inv #dettaglio #d-attivita { margin-top: var(--cds-gap-lg); }
+  .inv #dettaglio .inv-kpis { grid-template-columns: minmax(9rem, 14rem); }
+  .inv td.inv-stale { color: var(--color-bad); }
+  .inv .hostw .hw-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: calc(var(--cds-font-size-title) * 1.7); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .inv .hostw .hw-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 2px 0 0; }
+  .inv td.inv-tipo { font-size: var(--cds-font-size-caption); font-weight: 500; letter-spacing: .02em; }
+  .inv td.inv-vm { color: var(--color-fg-muted); }
+  .inv tr[data-host] { cursor: pointer; }
+  .inv tr[data-host]:hover td { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+  .inv tr[data-host]:hover td:first-child { text-decoration: underline; text-underline-offset: 3px; }
+  .inv tr[data-host]:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: -2px; }
+  .inv #macchina .inv-kpis { grid-template-columns: repeat(auto-fit, minmax(9rem, 14rem)); }
+  .inv #macchina .inv-scroll.inv-tall { max-height: none; }
+  .inv #macchina .inv-dcard { padding: var(--cds-pad-md); }
+  .inv td .inv-logo { width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; }
+  .inv .inv-links { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+  .inv .inv-linkbox { display: inline-flex; align-items: center; gap: 10px; padding: var(--cds-pad-sm) var(--cds-pad-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); text-decoration: none; font-size: var(--cds-font-size-body); white-space: nowrap; }
+  .inv a.inv-linkbox:hover { border-color: var(--color-fg-muted); }
+  .inv a.inv-linkbox:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 2px; }
+  .inv .inv-linkbox svg { flex: 0 0 18px; color: var(--color-fg-muted); }
+  .inv .inv-linkbox.off { opacity: .5; cursor: not-allowed; }
+  .inv .inv-linkbox .bt { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 0 7px; }
+  .inv .inv-linkbox .ar { color: var(--color-fg-muted); }
+  .inv table.inv-vlclients td.inv-num, .inv table.inv-vlclients th.inv-num { text-align: right; }
+  .inv table.inv-vlclients tbody tr { cursor: pointer; }
+  .inv table.inv-vlclients tbody tr:hover td { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+  .inv table.inv-vlclients td { white-space: nowrap; }
+  .inv #vl-lista .inv-scroll.inv-tall { max-height: none; }
+  .inv .inv-headr { display: inline-flex; align-items: center; gap: var(--cds-gap-md); }
+  .inv table.inv-vvclients td.inv-num, .inv table.inv-vvclients th.inv-num { text-align: right; }
+  .inv table.inv-vvclients tbody tr { cursor: pointer; }
+  .inv table.inv-vvclients tbody tr:hover td { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+  .inv table.inv-vvclients td { white-space: nowrap; }
+  .inv:not(.lang-de) .t-de { display: none !important; }
+  .inv.lang-de .t-it { display: none !important; }
+  .inv .inv-langbar { display: flex; justify-content: flex-end; margin-bottom: var(--cds-gap-sm); }
+  .inv .inv-lang { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+  .inv .inv-lang button { all: unset; box-sizing: border-box; cursor: pointer; padding: 3px var(--cds-pad-md); font-size: var(--cds-font-size-caption); font-weight: 500; letter-spacing: .03em; color: var(--color-fg-muted); }
+  .inv .inv-lang button + button { border-left: 1px solid var(--color-border-line); }
+  .inv .inv-lang button:hover { color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 6%, transparent); }
+  .inv .inv-lang button[aria-pressed="true"] { color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 12%, transparent); }
+  .inv .inv-lang button:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: -2px; }
+  .inv #pagina-vclienti .inv-kpis { grid-template-columns: minmax(9rem, 14rem); gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+  .inv #pagina-vclienti .inv-kpi { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); padding: var(--cds-pad-sm) var(--cds-pad-md); white-space: nowrap; }
+  .inv #pagina-vclienti .inv-kpi span { display: inline; }
+  .inv #macchina .inv-kpis { display: flex; flex-wrap: wrap; }
+  .inv #macchina .inv-kpi { min-width: 9rem; }
+  .inv #macchina .inv-kpi b.txt { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-heading); font-weight: 600; }
+  .inv #macchina td.depth1 { padding-left: calc(var(--cds-pad-sm) + 18px); }
+  .inv #macchina td.depth2 { padding-left: calc(var(--cds-pad-sm) + 36px); }
+  .inv .inv-actform select { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 0; width: 100%; box-sizing: border-box; }
+  .inv .inv-actform .cf-err { margin: 0; color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  .inv .inv-actform .cf-err:empty { display: none; }
+  .inv .inv-btn.cf-save, .inv .inv-btn.cf-save:hover:not(:disabled) { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  .inv .inv-tok { display: grid; gap: var(--cds-gap-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-md); margin-bottom: var(--cds-gap-sm); background: var(--color-panel); }
+  .inv .inv-tok[hidden] { display: none; }
+  .inv .inv-tok .tk-head { margin: 0; font-weight: 500; display: flex; gap: 8px; align-items: center; }
+  .inv .inv-tok .tk-head::before { content: "✓"; color: var(--color-ok); }
+  .inv .inv-tok p { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .inv .inv-tok .tk-lbl { color: var(--color-fg); font-size: var(--cds-font-size-caption); }
+  .inv .inv-tok code, .inv .inv-tok input, .inv .inv-tok pre { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .inv .inv-tok .tk-row { display: flex; gap: var(--cds-gap-sm); }
+  .inv .inv-tok input { flex: 1; min-width: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); }
+  .inv .inv-tok pre { margin: 0; font-size: var(--cds-font-size-caption); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); white-space: pre-wrap; word-break: break-all; }
+  .inv .inv-tok .tk-foot { display: flex; gap: var(--cds-gap-sm); justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .inv .inv-tok .tk-foot span { display: flex; gap: var(--cds-gap-sm); }
+  .inv .inv-sat { display: flex; justify-content: space-between; align-items: center; gap: var(--cds-gap-sm); flex-wrap: wrap; }
+  .inv .inv-sat h2 { margin: 0; }
+  .inv .inv-sat .sat-info { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .inv .inv-sat .sat-info.bad { color: var(--color-bad); }
+  .inv .inv-satwrap .sat-warn { margin-top: var(--cds-gap-sm); padding: var(--cds-pad-sm) var(--cds-pad-md); border: 1px solid var(--color-warn); border-radius: var(--cds-radius); font-size: var(--cds-font-size-caption); display: flex; gap: var(--cds-gap-sm); align-items: center; flex-wrap: wrap; }
+  .inv .inv-satwrap .sat-warn[hidden] { display: none; }
+  .inv .inv-satwrap .inv-tok { margin: var(--cds-gap-sm) 0 0; }
+  .inv .inv-list .inv-head { align-items: center; }
+  .inv #dettaglio:not(.edit-on) .inv-editclient { display: none; }
+  .inv .inv-dright { display: inline-flex; align-items: center; gap: var(--cds-gap-sm); flex: 0 0 auto; }
+  .inv .inv-editbtn[aria-pressed="false"] .e-on { display: none; }
+  .inv .inv-editbtn[aria-pressed="true"] .e-off { display: none; }
+  .inv .inv-editbtn[aria-pressed="true"], .inv .inv-editbtn[aria-pressed="true"]:hover:not(:disabled) { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  /* in modifica: un solo «+» in fondo alle schede (al centro se il cliente è vuoto), che apre la scelta del tipo */
+  .inv .inv-addtile { display: none; min-height: 7rem; border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); background: none; color: var(--color-fg-muted); cursor: pointer; font: inherit; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .inv .inv-addtile .plus { font-size: 2.2rem; line-height: 1; font-weight: 300; }
+  .inv .inv-addtile:hover, .inv .inv-addtile:focus-visible { color: var(--color-fg); border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 4%, transparent); }
+  .inv #dettaglio.edit-on .inv-addtile { display: flex; }
+  .inv #dettaglio.edit-on #d-elenco.is-empty .inv-grid { grid-template-columns: 1fr; }
+  .inv #dettaglio.edit-on #d-elenco.is-empty .inv-addtile { justify-self: center; width: min(100%, 22rem); min-height: 11rem; margin: var(--cds-gap-md) 0; }
+  .inv #dettaglio.edit-on #d-elenco.is-empty .inv-addtile .plus { font-size: 3.4rem; }
+  .inv #d-elenco .inv-noinst { display: none; }
+  .inv #dettaglio:not(.edit-on) #d-elenco.is-empty .inv-noinst { display: block; }
+  .inv .inv-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: var(--cds-gap-sm); }
+  .inv .inv-picktile { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; text-align: left; padding: 10px 12px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-bg); color: var(--color-fg); cursor: pointer; font: inherit; }
+  .inv .inv-picktile .inv-logo { grid-row: span 2; }
+  .inv .inv-picktile b { font-weight: 500; }
+  .inv .inv-picktile small { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .inv .inv-picktile:hover, .inv .inv-picktile:focus-visible { border-color: var(--color-fg); background: color-mix(in srgb, var(--color-fg) 5%, transparent); }
+  .inv dialog#addpick { width: min(94vw, 44rem); }
+  .inv .inv-actform .if-title { margin: 0; font-weight: 500; }
+  .inv .inv-actform label[hidden] { display: none; }
+  .inv .inv-btn.if-save, .inv .inv-btn.if-save:hover:not(:disabled), .inv .inv-btn.hf-save, .inv .inv-btn.hf-save:hover:not(:disabled) { background: var(--color-fg); color: var(--color-bg); border-color: var(--color-fg); }
+  .inv .inv-hostcard .inv-hosttable td:first-child { font-weight: 500; }
+  .inv .inv-hostcard .inv-scroll { margin-top: var(--cds-gap-xs); }
+  .inv #dettaglio.edit-on #d-elenco .inv-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 42rem), 1fr)); }
+  .inv #dettaglio:not(.edit-on) .col-act { display: none; }
+  .inv .col-act { text-align: right; white-space: nowrap; }
+  .inv .inv-rowbtn { all: unset; box-sizing: border-box; cursor: pointer; font-size: var(--cds-font-size-caption); padding: 1px 8px; margin-left: 4px; border: 1px solid var(--color-border-line); border-radius: 999px; color: var(--color-fg-muted); }
+  .inv .inv-rowbtn:hover { color: var(--color-fg); border-color: var(--color-fg-muted); }
+  .inv .inv-rowbtn:focus-visible { outline: 2px solid var(--color-fg-muted); outline-offset: 1px; }
+  .inv .inv-rowbtn.danger { color: var(--color-bad); }
+  .inv .inv-rowbtn.danger.confirm { background: var(--color-bad); color: var(--color-bg); border-color: var(--color-bad); }
+  .inv tr.inv-dis td:not(.col-act) { opacity: .55; text-decoration: line-through; }
+  .inv .bd { display: inline-block; margin-left: 6px; padding: 0 7px; border: 1px solid var(--color-border-line); border-radius: 999px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-decoration: none; }
+  .inv.corr-off .corr { display: none; }
+  .inv #clienti:not(.edit-on) .col-act { display: none; }
+  .inv .inv-clients tr.inv-dis { cursor: default; }
+  .inv #dettaglio.edit-on #d-elenco tbody tr:not(.inv-dis) { cursor: pointer; }
+  .inv #dettaglio.edit-on #d-elenco tbody tr:not(.inv-dis):hover td:not(.col-act) { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+  .inv dialog.inv-modal { position: fixed !important; inset: 50% auto auto 50% !important; margin: 0 !important; transform: translate(-50%, -50%) !important; border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) + 2px); padding: 0; background: var(--color-panel); color: var(--color-fg); width: min(560px, 92vw); max-height: 90vh; overflow: auto; box-shadow: var(--cds-shadow-popover); font-family: var(--font-anthropic-sans); }
+  .inv #pagina-filtri .fl-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-sm); }
+  .inv #pagina-filtri .fl-row label > span { display: block; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin-bottom: 2px; }
+  .inv #pagina-filtri .fl-row select, .inv #pagina-filtri .fl-row input { font: inherit; font-size: var(--cds-font-size-body); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 0; width: 100%; box-sizing: border-box; }
+  .inv #pagina-filtri .fl-row select.fl-on, .inv #pagina-filtri .fl-row input.fl-on { border-color: var(--color-fg); }
+  .inv #pagina-filtri .inv-scroll { max-height: none; }
+  .inv #pagina-filtri .inv-list { margin-bottom: var(--cds-gap-md); }
+  .inv #pagina-filtri .fl-row { margin-bottom: 0; }
+  .inv table.inv-flrows td { white-space: nowrap; }
+  .inv table.inv-flrows tbody tr { cursor: pointer; }
+  .inv table.inv-flrows tbody tr:hover td { background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+  .inv table.inv-flrows tbody tr.fl-none { cursor: default; }
+  .inv table.inv-flrows tbody tr.fl-none:hover td { background: none; }
+  .inv .inv-userbar { display: flex; align-items: center; gap: var(--cds-gap-sm); margin-right: auto; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); flex-wrap: wrap; }
+  .inv .inv-diag { display: none; font-variant-numeric: tabular-nums; }
+  .inv #dettaglio.edit-on .inv-diag { display: block; }
+  .inv dialog.inv-modal::backdrop { background: rgba(0, 0, 0, .5); }
+  .inv dialog.inv-modal .inv-modal-box { border: 0; margin: 0; padding: var(--cds-pad-xl); gap: var(--cds-gap-md); }
+  .inv dialog.inv-modal .if-title { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-heading); font-weight: 400; }
+  .inv dialog.inv-modal .af-row { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+  /* Telefono e tablet stretto: menu compatto in alto, contenuto a tutta larghezza */
+  @media (max-width: 800px) {
+    .inv { flex-direction: column; align-items: stretch; gap: var(--cds-gap-sm); }
+    .inv .inv-content { flex: 1 1 auto; width: 100%; }
+    .inv .inv-brand { flex: 1 1 100%; padding: 0 4px; }
+    .inv .inv-side { position: static; flex: 0 0 auto; width: 100%; max-height: none; overflow: visible; flex-direction: row; flex-wrap: wrap; gap: var(--cds-gap-sm); }
+    .inv .inv-nav { flex: 1 1 0; flex-direction: row; flex-wrap: nowrap; min-width: 0; padding: var(--cds-pad-xs); }
+    .inv .inv-nav:first-of-type, .inv .inv-nav.inv-navcolleghi { flex: 1 1 100%; }
+    .inv .inv-navtitle { display: none; }
+    .inv .inv-navitem { width: auto; flex: 1 1 0; min-width: 0; min-height: 44px; justify-content: center; text-align: center; }
+    .inv .inv-nav:first-of-type .inv-navitem { flex-direction: column; gap: 2px; font-size: 11px; line-height: 1.15; padding: 6px 2px; }
+    .inv .inv-whoami { display: none; }
+    /* «Colleghi» si apre e si chiude con un tocco, così non occupa tutto lo schermo */
+    .inv .inv-nav.inv-navcolleghi { flex-direction: column; }
+    .inv .inv-navgroup { cursor: pointer; min-height: 44px; box-sizing: border-box; border-radius: var(--cds-radius); }
+    .inv .inv-navgroup::after { content: "▾"; margin-left: auto; }
+    .inv .inv-navcolleghi.open .inv-navgroup::after { content: "▴"; }
+    .inv .inv-navcolleghi:not(.open) .inv-navsub { display: none; }
+    .inv .inv-navsub .inv-navitem { justify-content: flex-start; text-align: left; min-height: 40px; }
+    .inv .inv-langbar { flex-wrap: wrap; gap: var(--cds-gap-sm); }
+    /* titolo del cliente su una riga sua (anche a capo), pulsanti sotto */
+    .inv .inv-dhead { flex-wrap: wrap; }
+    .inv .inv-dhead h2.inv-dtitle { flex: 1 1 100%; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+    .inv .inv-dright { flex-wrap: wrap; flex: 1 1 100%; min-width: 0; }
+    .inv .inv-tech { white-space: normal; min-width: 0; }
+    .inv #dettaglio .inv-kpis { grid-template-columns: 1fr; }
+    /* iOS ingrandisce la pagina se un campo ha il testo sotto i 16px */
+    .inv input, .inv select, .inv textarea { font-size: 16px !important; }
+    .inv .inv-btn, .inv .inv-rowbtn { min-height: 36px; }
+    .inv dialog.inv-modal { width: 94vw; max-height: 88vh; max-height: 88dvh; }
+  }
+</style>
+<div class="inv" id="inventario">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="inv-lg-fortinet" viewBox="0 0 24 24"><path d="M0 9.785h6.788v4.454H0zm8.666-6.33h6.668v4.453H8.666zm0 12.637h6.668v4.454H8.666zm8.522-6.307H24v4.454h-6.812zM2.792 3.455C1.372 3.814.265 5.404 0 7.425v.506h6.788V3.454zM0 16.091v.554c.24 1.926 1.276 3.466 2.624 3.9h4.188v-4.454zm24-8.184v-.506c-.265-1.998-1.372-3.587-2.792-3.972h-4.02v4.454H24zM21.376 20.57c1.324-.458 2.36-1.974 2.624-3.9v-.554h-6.812v4.454Z"/></symbol><symbol id="inv-lg-paloalto" viewBox="0 0 24 24"><path d="m10.278 15.443 1.705 1.705-3.426 3.426-3.427-3.426 8.592-8.591-1.705-1.705 3.426-3.426 3.427 3.426-8.592 8.591zM0 12.017l3.426 3.426 8.591-8.59-3.426-3.427L0 12.017zm11.983 5.13 3.426 3.427L24 11.983l-3.426-3.426-8.591 8.59z"/></symbol><symbol id="inv-lg-citrix" viewBox="0 0 24 24"><path d="M11.983 0a1.78 1.78 0 0 0-1.78 1.78 1.78 1.78 0 0 0 1.78 1.78 1.78 1.78 0 0 0 1.78-1.78A1.78 1.78 0 0 0 11.983 0zM5.17 5.991a1.026 1.026 0 0 0-1.095 1.027c0 .308.136.616.376.822l6.162 7.086-6.401 7.258a1.084 1.084 0 0 0-.309.787c0 .582.48 1.027 1.062 1.027.342 0 .684-.17.89-.444l6.128-7.19 6.162 7.19c.205.274.547.444.89.444.582.035 1.062-.445 1.062-1.027a1.14 1.14 0 0 0-.309-.787l-6.402-7.258 6.162-7.086c.24-.206.377-.514.377-.822v-.034c0-.582-.513-1.027-1.095-.993-.343 0-.65.171-.856.445l-5.957 7.018L6.06 6.436a1.07 1.07 0 0 0-.855-.445z"/></symbol><symbol id="inv-lg-windows" viewBox="0 0 24 24"><path d="M2 3.5h9.2v8H2zM12.8 3.5H22v8h-9.2zM2 13h9.2v8H2zM12.8 13H22v8h-9.2z" transform="translate(0 -.3)"/></symbol><symbol id="inv-lg-sonicwall" viewBox="0 0 24 24"><path d="M23.678 10.007a.31.31 0 0 0 .016.62.308.308 0 0 0 .306-.308.31.31 0 0 0-.302-.312.31.31 0 0 0-.02 0zm.016.043a.27.27 0 0 1 .27.269.27.27 0 1 1-.27-.27zm-9.503.053l-.614 1.863-.013.04-.013-.04-.624-1.855h-.619l.986 2.74h.508l.618-1.788.013-.037.013.037.619 1.787h.507l.986-2.74h-.603l-.622 1.856-.015.04-.013-.04-.613-1.863zm-5.48.006v2.743h.258V10.11zm-7.823 0a1.315 1.315 0 0 0-.038.002c-.481 0-.85.306-.85.712 0 .41.26.63.898.759.6.12.715.279.715.526 0 .288-.26.49-.631.49a1.228 1.228 0 0 1-.923-.37l-.02-.02v.313a1.477 1.477 0 0 0 .923.31c.524 0 .89-.302.89-.738.005-.393-.257-.614-.872-.738-.619-.127-.739-.288-.739-.541 0-.27.255-.464.608-.464a1.091 1.091 0 0 1 .759.287l.022.018v-.318a1.315 1.315 0 0 0-.742-.227zm4.92.002v2.747h.284v-2.081l1.813 2.08h.063v-2.746h-.272v2.106l-1.828-2.106zm11.672 0l-.642 1.721c-.637.117-1.051.393-.848.943.278.76 1.549 1.218 1.549 1.218s-1.285-.801-.613-1.34c.296-.238.819-.414 1.313-.54l.278.719h.541l-.322-.833c.403-.08.708-.122.708-.122s-.36-.043-.785-.077l-.653-1.69zm2.136 0v2.721h1.554v-.49h-1.034v-2.231zm2.106 0v2.721h1.555v-.49H22.24v-2.231zm-17.953.008a1.344 1.344 0 0 0-.042 0 1.327 1.327 0 0 0-.67.176 1.313 1.313 0 0 0-.491.499 1.377 1.377 0 0 0-.185.69 1.292 1.292 0 0 0 .397.953 1.318 1.318 0 0 0 .971.395 1.351 1.351 0 0 0 1.359-1.356 1.307 1.307 0 0 0-.397-.965 1.344 1.344 0 0 0-.942-.392zm7.3.002a1.381 1.381 0 0 0-.96.392 1.292 1.292 0 0 0-.4.96 1.377 1.377 0 0 0 .33.923 1.353 1.353 0 0 0 1.077.454 1.516 1.516 0 0 0 .65-.136 1.477 1.477 0 0 0 .265-.185v-.338a1.16 1.16 0 0 1-.899.412 1.134 1.134 0 0 1-.823-.325 1.067 1.067 0 0 1-.325-.794 1.097 1.097 0 0 1 .146-.565 1.073 1.073 0 0 1 .41-.402 1.156 1.156 0 0 1 .576-.15 1.196 1.196 0 0 1 .515.12 1.132 1.132 0 0 1 .4.314v-.35a1.477 1.477 0 0 0-.26-.185 1.477 1.477 0 0 0-.66-.145 1.381 1.381 0 0 0-.041 0zm12.661.009a.11.11 0 0 0-.012 0h-.162v.37h.094v-.142h.035l.085.142.11-.002-.103-.153a.103.103 0 0 0 .068-.102.11.11 0 0 0-.115-.113zm-.026.063a.048.048 0 0 1 .046.054c0 .032-.017.048-.054.048h-.046v-.101h.046a.048.048 0 0 1 .008 0zm-19.97.178a1.108 1.108 0 0 1 .006 0 1.093 1.093 0 0 1 .548.153 1.075 1.075 0 0 1 .405.399 1.097 1.097 0 0 1 .143.553 1.12 1.12 0 0 1-.143.564 1.047 1.047 0 0 1-.4.399 1.108 1.108 0 0 1-.553.145 1.087 1.087 0 0 1-1.091-1.095 1.119 1.119 0 0 1 .144-.564 1.108 1.108 0 0 1 .94-.554zm14.015.465l.368.931c-.032 0-.065-.003-.097-.004a7.414 7.414 0 0 0-.622.01h-.018z"/></symbol><symbol id="inv-lg-veeam" viewBox="0 0 24 24"><path d="M6.63 9.842c-1.104 0-2 .945-2 2.101v.108c0 1.322.846 2.038 1.974 2.1.051.007.108.007.16.007.435 0 .794-.115 1.195-.361.04-.023.201-.132.361-.338.132-.166.138-.411 0-.543-.2-.189-.412-.086-.595.074-.292.246-.516.442-1.1.442-.55 0-1.064-.316-1.19-.94 0-.023.01-.045.034-.045H8.16a.473.473 0 0 0 .47-.504c0-1.156-.894-2.1-1.999-2.1zm4.466 0c-1.1 0-1.996.945-1.996 2.101v.108c0 1.322.846 2.038 1.974 2.1.052.007.11.007.16.007.435 0 .795-.115 1.196-.361.04-.023.2-.132.361-.338.132-.166.137-.411 0-.543-.2-.189-.413-.086-.596.074-.292.246-.515.442-1.1.442-.549 0-1.063-.316-1.189-.94-.006-.023.01-.045.028-.045h2.691a.473.473 0 0 0 .47-.504c-.007-1.156-.9-2.1-1.999-2.1zm-6.89.04a.4.4 0 0 0-.344.223l-1.42 3.063c-.034.063-.062.11-.136.11-.075 0-.105-.047-.14-.11l-1.42-3.057a.38.38 0 0 0-.53-.177.428.428 0 0 0-.172.56l1.39 2.828.16.32a.8.8 0 0 0 .712.46.791.791 0 0 0 .709-.46l.16-.32 1.385-2.834a.423.423 0 0 0-.166-.56.376.376 0 0 0-.188-.045zm11.362 0a.762.762 0 0 0-.504.188.808.808 0 0 0-.207.27l-1.59 3.137c0 .005-.007.006-.007.01v.007a.434.434 0 0 0 .03.442c0 .005.005.006.005.01 0 .007.006.005.006.01a.372.372 0 0 0 .516.077s.005 0 .005-.006a.083.083 0 0 0 .024-.017l.015-.018.006-.006a.485.485 0 0 0 .076-.103l.057-.125.332-.7c.006-.017.028-.027.045-.027h1.484c.195 0 .354-.167.354-.379 0-.206-.159-.377-.354-.377h-1.099a.033.033 0 0 1-.03-.046l.08-.172.602-1.207v-.006s0-.006.006-.006c.011-.023.04-.108.098-.125.034-.012.063-.012.086 0 .063.017.084.091.113.148l1.455 3.022a.393.393 0 0 0 .48.195s.006 0 .006-.006l.035-.017c.006 0 .007-.006.012-.006 0 0 .006 0 .006-.006.006 0 .006-.006.012-.006s.01-.004.01-.01c.006 0 .006-.006.011-.006.006-.006.012-.012.018-.012l.017-.017.006-.006a.408.408 0 0 0 .092-.498l-1.598-3.154a.79.79 0 0 0-.709-.45zm3.508 0c-.39 0-.709.332-.709.778v3.018c0 .183.104.354.264.406.263.086.486-.143.486-.412l-.058-2.938a.03.03 0 0 1 .052-.017l1.442 2.93c.137.28.367.449.625.449.257 0 .49-.167.623-.448l1.449-2.935c.01-.029.05-.019.05.016l-.056 2.955c0 .234.177.423.389.412.206-.006.367-.207.367-.43V10.66c.01-.452-.31-.77-.7-.777a.684.684 0 0 0-.61.394c-.361.739-1.426 2.93-1.426 2.936-.006.01-.03.064-.075.064-.04 0-.068-.047-.074-.064-.35-.727-1.047-2.164-1.408-2.908-.143-.287-.38-.422-.63-.422zm-12.45.647c.697 0 1.14.527 1.208 1.145 0 .023-.012.045-.035.045H5.47c-.023-.006-.033-.022-.033-.045.074-.607.49-1.145 1.19-1.145zm4.47 0h.002c.697.001 1.138.527 1.207 1.145 0 .023-.013.045-.035.045H9.94c-.023-.006-.04-.022-.034-.045.075-.606.493-1.144 1.19-1.145z"/></symbol><symbol id="inv-lg-hpe" viewBox="0 0 24 24"><rect x="2.25" y="8" width="19.5" height="8" rx="0.5" fill="none" stroke="currentColor" stroke-width="2.5"/></symbol><symbol id="inv-lg-linux" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.5 3h15A2.5 2.5 0 0 1 22 5.500v13a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 2 18.500v-13A2.500 2.500 0 0 1 4.500 3zm1.790 5.710 3.300 3.290-3.300 3.290 1.420 1.420L12.410 12 7.710 7.290zM12 15v2h6v-2z"/></symbol><symbol id="inv-lg-host" viewBox="0 0 24 24"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h15A1.5 1.5 0 0 1 21 4.5v4A1.5 1.5 0 0 1 19.5 10h-15A1.5 1.5 0 0 1 3 8.5zM3 15.5A1.5 1.5 0 0 1 4.5 14h15a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5zM6 6h2v2H6zM6 17h2v2H6z"/></symbol><symbol id="inv-lg-hyperv" viewBox="0 0 24 24"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h15A1.5 1.5 0 0 1 21 4.5v4A1.5 1.5 0 0 1 19.5 10h-15A1.5 1.5 0 0 1 3 8.5zM3 15.5A1.5 1.5 0 0 1 4.5 14h15a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5zM6 6h3v2H6zM6 17h3v2H6z"/></symbol><symbol id="inv-lg-proxmox" viewBox="0 0 24 24"><path d="M4.928 1.825c-1.09.553-1.09.64-.07 1.78 5.655 6.295 7.004 7.782 7.107 7.782.139.017 7.971-8.542 8.058-8.801.034-.07-.208-.312-.519-.536-.415-.312-.864-.433-1.712-.467-1.59-.104-2.144.242-4.115 2.455-.899 1.003-1.66 1.833-1.66 1.833-.017 0-.76-.813-1.642-1.798S8.473 2.1 8.127 1.91c-.796-.45-2.421-.484-3.2-.086zM1.297 4.367C.45 4.695 0 5.007 0 5.248c0 .121 1.331 1.678 2.94 3.459 1.625 1.78 2.939 3.268 2.939 3.302 0 .035-1.331 1.522-2.94 3.303C1.314 17.11.017 18.683.035 18.822c.086.467 1.504 1.055 2.541 1.055 1.678-.018 2.058-.312 5.603-4.202 1.78-1.954 3.233-3.614 3.233-3.666 0-.069-1.435-1.694-3.199-3.63-2.3-2.508-3.423-3.632-3.96-3.874-.812-.398-2.126-.467-2.956-.138zm18.467.12c-.502.26-1.764 1.505-3.943 3.891-1.763 1.937-3.199 3.562-3.199 3.631 0 .07 1.453 1.712 3.234 3.666 3.544 3.89 3.925 4.184 5.602 4.202 1.038 0 2.455-.588 2.542-1.055.017-.156-1.28-1.712-2.905-3.493-1.608-1.78-2.94-3.285-2.94-3.32 0-.034 1.332-1.539 2.94-3.32C22.72 6.91 24.017 5.352 24 5.214c-.087-.45-1.366-.968-2.473-1.038-.795-.034-1.21.035-1.763.312zM7.954 16.973c-2.144 2.369-3.908 4.374-3.943 4.46-.034.07.208.312.52.537.414.311.864.432 1.711.467 1.574.103 2.161-.26 4.15-2.508.864-.968 1.608-1.78 1.625-1.78s.761.812 1.643 1.798c2.023 2.248 2.559 2.576 4.132 2.49.848-.035 1.297-.156 1.712-.467.311-.225.553-.467.519-.536-.087-.26-7.92-8.819-8.058-8.801-.069 0-1.867 1.954-4.011 4.34z"/></symbol><symbol id="inv-lg-broadcom" viewBox="0 0 24 24"><path d="M12 0c6.628 0 12 5.372 12 12a12 12 0 0 1-.56 3.63 13.641 13.641 0 0 0-.867-.388c-1.372-.546-2.629-.363-3.888.4 0 0-.459.28-.597.366-.586.37-1.14.717-1.672.717-.508 0-1.007-.135-1.218-1.117-.33-1.533-1.135-5.298-1.486-7.162-.206-1.097-.319-1.688-.436-2.088-.208-.706-.586-1.09-1.124-1.15 0 0-.084-.013-.152-.013-.068 0-.162.014-.162.014-.531.064-.907.447-1.114 1.15-.117.4-.23.99-.436 2.087-.351 1.864-1.156 5.63-1.486 7.162-.21.982-.71 1.117-1.218 1.117-.531 0-1.086-.348-1.672-.717-.138-.086-.597-.366-.597-.366-1.259-.763-2.516-.946-3.888-.4-.301.12-.586.251-.867.387A11.995 11.995 0 0 1 0 12C0 5.372 5.372 0 12 0m8.375 16.976c-.453.152-.855.42-1.256.672-.756.475-1.613 1.014-2.704 1.014-1.614 0-2.749-.964-3.112-2.647C13.023 14.712 12 9.793 12 9.793a496.28 496.28 0 0 1-1.303 6.222c-.362 1.683-1.497 2.647-3.112 2.647-1.09 0-1.946-.539-2.703-1.014-.401-.252-.804-.52-1.256-.672a2.319 2.319 0 0 0-1.414-.01c-.33.097-.644.234-.951.386C3.227 21.292 7.207 24 11.91 24s8.863-2.708 10.83-6.648a5.958 5.958 0 0 0-.95-.386 2.322 2.322 0 0 0-1.415.01"/></symbol></svg>
+  <div class="inv-side">
+  <a class="inv-brand" href="./" aria-label="InventoryOne"><img src="static/logo.svg" alt="" width="34" height="34"><span>InventoryOne</span></a>
+  <nav class="inv-nav" aria-label="Menu">
+    <span class="inv-navtitle"><span class="t-it">Inventario</span><span class="t-de">Inventar</span></span>
+    <button type="button" class="inv-navitem" data-nav="panoramica" aria-current="page">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+      <span><span class="t-it">Panoramica</span><span class="t-de">Übersicht</span></span>
+    </button>
+    <button type="button" class="inv-navitem" data-nav="filtri">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
+      <span><span class="t-it">Panoramica dettagliata</span><span class="t-de">Detailübersicht</span></span>
+    </button>
+    <button type="button" class="inv-navitem" data-nav="clienti-all">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.6.2 4.5 2 4.5 5.3"/></svg>
+      <span><span class="t-it">Clienti</span><span class="t-de">Kunden</span></span>
+    </button>
+  </nav>
+  <nav class="inv-nav" id="nav-admin" aria-label="Amministrazione" hidden>
+    <button type="button" class="inv-navitem" data-nav="utenti">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"/></svg>
+      <span><span class="t-it">Utenti</span><span class="t-de">Benutzer</span></span>
+    </button>
+  </nav>
+  <nav class="inv-nav inv-navcolleghi" aria-label="Colleghi">
+    <div class="inv-navgroup" role="button" tabindex="0" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>
+      <span><span class="t-it">Colleghi</span><span class="t-de">Kollegen</span></span>
+    </div>
+    <div class="inv-navsub">
+      <div class="inv-navowners" data-draw="nav_colleghi" data-source="inventory"></div>
+    </div>
+  </nav>
+  </div>
+  <div class="inv-content">
+  <div class="inv-langbar">
+    <div class="inv-userbar" data-draw="userbar"></div>
+    <div class="inv-lang" role="group" aria-label="Lingua / Sprache">
+      <button type="button" data-lang="it" aria-pressed="true" title="Italiano">IT</button>
+      <button type="button" data-lang="de" aria-pressed="false" title="Deutsch">DE</button>
+    </div>
+  </div>
+  <section id="pagina-panoramica">
+    <div class="inv-top"><h1><span class="t-it">Panoramica</span><span class="t-de">Übersicht</span></h1></div>
+  <div class="inv-grid" id="widget">
+    <section class="inv-card hostw" id="w-host"><h2><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-host"/></svg></span><span class="t-it">Installazioni totali</span><span class="t-de">Installationen gesamt</span></h2>
+      <div data-draw="host_w" data-source="inventory">—</div></section>
+    <section class="inv-card inv-open" id="w-fortinet" data-vlist="Fortinet" role="button" tabindex="0" aria-label="Mostra i clienti con Fortinet"><h2><span class="inv-logo" style="color:#EE3124"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-fortinet"/></svg></span>Fortinet</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Fortinet">—</div></section>
+    <section class="inv-card inv-open" id="w-paloalto" data-vlist="Palo Alto" role="button" tabindex="0" aria-label="Mostra i clienti con Palo Alto"><h2><span class="inv-logo" style="color:#F04E23"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-paloalto"/></svg></span>Palo Alto</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Palo Alto">—</div></section>
+    <section class="inv-card inv-open" id="w-sonicwall" data-vlist="SonicWall" role="button" tabindex="0" aria-label="Mostra i clienti con SonicWall"><h2><span class="inv-logo" style="color:#FF791A"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-sonicwall"/></svg></span>SonicWall</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="SonicWall">—</div></section>
+    <section class="inv-card inv-open" id="w-windowsserver" data-vlist="Windows Server" role="button" tabindex="0" aria-label="Mostra i clienti con Windows Server"><h2><span class="inv-logo" style="color:#0078D4"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-windows"/></svg></span>Windows Server</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Windows Server">—</div></section>
+    <section class="inv-card inv-open" id="w-linux" data-vlist="Linux" role="button" tabindex="0" aria-label="Mostra i clienti con Linux"><h2><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-linux"/></svg></span>Linux</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Linux">—</div></section>
+    <section class="inv-card inv-open" id="w-citrix" data-vlist="Citrix" role="button" tabindex="0" aria-label="Mostra i clienti con Citrix"><h2><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-citrix"/></svg></span>Citrix</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Citrix">—</div></section>
+    <section class="inv-card inv-open" id="w-veeam" data-vlist="Veeam" role="button" tabindex="0" aria-label="Mostra i clienti con Veeam"><h2><span class="inv-logo" style="color:#00B336"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-veeam"/></svg></span>Veeam</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Veeam">—</div></section>
+    <section class="inv-card inv-open" id="w-hpeilo" data-vlist="HPE iLO" role="button" tabindex="0" aria-label="Mostra i clienti con HPE iLO"><h2><span class="inv-logo" style="color:#01A982"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-hpe"/></svg></span>HPE iLO</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory hosts" data-vendor="HPE iLO">—</div></section>
+    <section class="inv-card inv-open" id="w-broadcomesxi" data-vlist="Broadcom ESXi" role="button" tabindex="0" aria-label="Mostra i clienti con Broadcom ESXi"><h2><span class="inv-logo" style="color:#E31837"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-broadcom"/></svg></span>Broadcom ESXi</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Broadcom ESXi">—</div></section>
+    <section class="inv-card inv-open" id="w-proxmox" data-vlist="Proxmox" role="button" tabindex="0" aria-label="Mostra i clienti con Proxmox"><h2><span class="inv-logo" style="color:#E57000"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-proxmox"/></svg></span>Proxmox</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Proxmox">—</div></section>
+    <section class="inv-card inv-open" id="w-hyperv" data-vlist="Hyper-V" role="button" tabindex="0" aria-label="Mostra i clienti con Hyper-V"><h2><span class="inv-logo" style="color:#0078D4"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-hyperv"/></svg></span>Hyper-V</h2>
+      <div class="inv-pie" data-draw="pie" data-source="inventory" data-vendor="Hyper-V">—</div></section>
+  </div>
+  </section>
+
+  <section id="pagina-filtri" hidden>
+    <div class="inv-top"><h1><span class="t-it">Panoramica dettagliata</span><span class="t-de">Detailübersicht</span></h1></div>
+    <section class="inv-card inv-list" id="fl-filtri">
+      <div class="inv-head">
+        <h2><span class="t-it">Filtri</span><span class="t-de">Filter</span></h2>
+        <span class="inv-headr"><button type="button" class="inv-btn fl-reset"><span class="t-it">Azzera filtri</span><span class="t-de">Filter zurücksetzen</span></button></span>
+      </div>
+      <div class="fl-row">
+        <label><span><span class="t-it">Tecnico</span><span class="t-de">Techniker</span></span><select class="fl-sel" data-f="coll" data-draw="fl_sel" data-source="inventory hosts by_client"></select></label>
+        <label><span><span class="t-it">Cliente</span><span class="t-de">Kunde</span></span><select class="fl-sel" data-f="client" data-draw="fl_sel" data-source="inventory hosts by_client"></select></label>
+        <label><span>Vendor</span><select class="fl-sel" data-f="vendor" data-draw="fl_sel" data-source="inventory hosts by_client"></select></label>
+        <label><span><span class="t-it">Versione</span><span class="t-de">Version</span></span><select class="fl-sel" data-f="ver" data-draw="fl_sel" data-source="inventory hosts by_client"></select></label>
+        <label><span><span class="t-it">Tipo</span><span class="t-de">Typ</span></span><select class="fl-sel" data-f="tipo" data-draw="fl_sel" data-source="inventory hosts by_client"></select></label>
+        <label><span><span class="t-it">Cerca</span><span class="t-de">Suche</span></span><input type="search" class="fl-q" data-draw="fl_ph" autocomplete="off"></label>
+      </div>
+    </section>
+    <div class="inv-kpis" data-draw="fl_kpi" data-source="inventory hosts by_client"></div>
+    <section class="inv-card inv-list" id="fl-lista">
+      <div class="inv-head">
+        <h2><span class="t-it">Installazioni</span><span class="t-de">Installationen</span></h2>
+        <span class="inv-headr"><span class="inv-count" data-draw="fl_count" data-source="inventory">—</span><button type="button" class="inv-btn fl-export"><span class="t-it">Esporta in Excel</span><span class="t-de">Nach Excel exportieren</span></button></span>
+      </div>
+      <p class="inv-note"><span class="t-it">Clicca su una riga per aprire il dettaglio del cliente.</span><span class="t-de">Klicken Sie auf eine Zeile, um die Kundendetails zu öffnen.</span></p>
+      <div class="inv-scroll">
+        <table class="inv-flrows" data-source="inventory" data-row-key="id">
+          <thead><tr>
+            <th data-field="code"><button type="button"><span class="t-it">Codice</span><span class="t-de">Code</span></button></th>
+            <th data-field="client"><button type="button"><span class="t-it">Cliente</span><span class="t-de">Kunde</span></button></th>
+            <th data-field="collega"><button type="button"><span class="t-it">Tecnico</span><span class="t-de">Techniker</span></button></th>
+            <th data-field="vendor"><button type="button">Vendor</button></th>
+            <th data-field="product"><button type="button"><span class="t-it">Modello</span><span class="t-de">Modell</span></button></th>
+            <th data-field="version"><button type="button"><span class="t-it">Versione</span><span class="t-de">Version</span></button></th>
+            <th data-field="server"><button type="button"><span class="t-it">Nome</span><span class="t-de">Name</span></button></th>
+            <th data-field="tipo"><button type="button"><span class="t-it">Tipo</span><span class="t-de">Typ</span></button></th>
+          </tr></thead>
+          <tbody data-draw="fl_rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section id="pagina-utenti" hidden></section>
+
+  <section id="pagina-vclienti" hidden>
+    <div class="inv-top">
+      <button type="button" class="inv-btn inv-back3"><span class="t-it">← Torna alla panoramica</span><span class="t-de">← Zurück zur Übersicht</span></button>
+    </div>
+    <div class="inv-dhead">
+      <h2 class="inv-dtitle"><span class="inv-logo" data-draw="vl_logo">—</span><span data-draw="vl_title">—</span></h2>
+    </div>
+    <div class="inv-kpis">
+      <div class="inv-kpi"><span><span class="t-it">Installazioni</span><span class="t-de">Installationen</span></span><b data-draw="vl_total" data-source="vlist_total">—</b></div>
+    </div>
+    <section class="inv-card inv-dcard" id="vl-lista">
+      <div class="inv-head">
+        <h2 data-draw="vl_h">—</h2>
+        <span class="inv-headr">
+          <span class="inv-count" data-draw="vl_count" data-source="vendor_clients version_clients">—</span>
+          <button type="button" class="inv-btn inv-export"><span class="t-it">Esporta in Excel</span><span class="t-de">Nach Excel exportieren</span></button>
+        </span>
+      </div>
+      <p class="inv-note"><span class="t-it">Clicca su un cliente per aprire il suo dettaglio.</span><span class="t-de">Klicken Sie auf einen Kunden, um die Details zu öffnen.</span></p>
+      <input type="search" class="inv-vlq" data-draw="ph_search">
+      <div class="inv-scroll inv-tall" id="vl-t-vendor">
+        <table class="inv-vlclients" data-source="vendor_clients" data-row-key="key">
+          <thead><tr>
+            <th data-field="code"><button type="button"><span class="t-it">Codice</span><span class="t-de">Code</span></button></th>
+            <th data-field="name"><button type="button"><span class="t-it">Cliente</span><span class="t-de">Kunde</span></button></th>
+            <th data-field="installs" class="inv-num"><button type="button"><span class="t-it">Installazioni</span><span class="t-de">Installationen</span></button></th>
+            <th data-field="collega"><button type="button"><span class="t-it">Responsabile</span><span class="t-de">Verantwortlicher</span></button></th>
+            <th data-field="versions"><button type="button"><span class="t-it">Versioni in uso</span><span class="t-de">Verwendete Versionen</span></button></th>
+          </tr></thead>
+          <tbody data-draw="vl_rows"></tbody>
+        </table>
+      </div>
+      <div class="inv-scroll inv-tall" id="vl-t-ver" hidden>
+        <table class="inv-vvclients" data-source="version_clients" data-row-key="key">
+          <thead><tr>
+            <th data-field="code"><button type="button"><span class="t-it">Codice</span><span class="t-de">Code</span></button></th>
+            <th data-field="name"><button type="button"><span class="t-it">Cliente</span><span class="t-de">Kunde</span></button></th>
+            <th data-field="installs" class="inv-num"><button type="button"><span class="t-it">Installazioni</span><span class="t-de">Installationen</span></button></th>
+            <th data-field="collega"><button type="button"><span class="t-it">Responsabile</span><span class="t-de">Verantwortlicher</span></button></th>
+          </tr></thead>
+          <tbody data-draw="vv_rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <div id="pagina-clienti" hidden>
+  <div class="inv-top">
+    <button type="button" class="inv-btn inv-back" hidden><span class="t-it">← Torna indietro</span><span class="t-de">← Zurück</span></button>
+    <button type="button" class="inv-btn inv-back2" hidden><span class="t-it">← Torna al cliente</span><span class="t-de">← Zurück zum Kunden</span></button>
+    <h1 data-draw="c_title">—</h1>
+  </div>
+
+  <section class="inv-card inv-list" id="clienti">
+    <div class="inv-head"><h2><span class="t-it">Clienti</span><span class="t-de">Kunden</span></h2><span class="inv-headr"><span class="inv-count" data-draw="c_count" data-source="by_client">—</span><button type="button" class="inv-btn inv-editbtn inv-off" aria-pressed="false"><span class="e-off"><span class="t-it">Abilita Modifica</span><span class="t-de">Bearbeitung aktivieren</span></span><span class="e-on"><span class="t-it">Disabilita Modifica</span><span class="t-de">Bearbeitung beenden</span></span></button><button type="button" class="inv-btn inv-addcl inv-off"><span class="t-it">+ Aggiungi cliente</span><span class="t-de">+ Kunde hinzufügen</span></button></span></div>
+    <p class="inv-note"><span class="t-it">Clicca su un cliente per aprire il suo dettaglio.</span><span class="t-de">Klicken Sie auf einen Kunden, um die Details zu öffnen.</span></p>
+    <div class="inv-actform" id="clform" hidden>
+      <div class="af-row">
+        <label><span><span class="t-it">Codice cliente *</span><span class="t-de">Kundencode *</span></span><input type="text" class="cf-code" autocomplete="off" maxlength="12"></label>
+        <label><span><span class="t-it">Nome cliente *</span><span class="t-de">Kundenname *</span></span><input type="text" class="cf-name" autocomplete="off" maxlength="60"></label>
+        <label><span><span class="t-it">Tecnico assegnato *</span><span class="t-de">Zugewiesener Techniker *</span></span><select class="cf-tech" data-draw="cf_tech"></select></label>
+      </div>
+      <p class="cf-err" data-draw="cl_err" role="alert"></p>
+      <div class="af-btns">
+        <button type="button" class="inv-btn cf-save"><span class="t-it">Salva cliente</span><span class="t-de">Kunde speichern</span></button>
+        <button type="button" class="inv-btn cf-cancel"><span class="t-it">Annulla</span><span class="t-de">Abbrechen</span></button>
+      </div>
+    </div>
+    <div class="inv-tok" id="cltoken" hidden data-draw="tok_panel"></div>
+    <input type="search" class="inv-cq" data-draw="ph_search">
+    <div class="inv-scroll">
+      <table class="inv-clients" data-source="by_client" data-row-key="client">
+        <thead><tr>
+          <th data-field="code"><button type="button"><span class="t-it">Codice</span><span class="t-de">Code</span></button></th>
+          <th data-field="name"><button type="button"><span class="t-it">Cliente</span><span class="t-de">Kunde</span></button></th>
+          <th class="col-act"></th>
+        </tr></thead>
+        <tbody data-draw="clients"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="dettaglio" hidden>
+    <div class="inv-dhead">
+      <h2 class="inv-dtitle" data-draw="d_title">—</h2>
+      <div class="inv-dright">
+        <button type="button" class="inv-btn inv-editbtn inv-off" aria-pressed="false"><span class="e-off"><span class="t-it">Abilita Modifica</span><span class="t-de">Bearbeitung aktivieren</span></span><span class="e-on"><span class="t-it">Disabilita Modifica</span><span class="t-de">Bearbeitung beenden</span></span></button>
+        <button type="button" class="inv-btn inv-editclient"><span class="t-it">Modifica dati cliente</span><span class="t-de">Kundendaten bearbeiten</span></button>
+        <div class="inv-tech" data-draw="d_tech" data-source="inventory">—</div>
+      </div>
+    </div>
+    <div class="inv-links" data-draw="d_links" data-source="by_client">—</div>
+    <section class="inv-card inv-dcard inv-satwrap" id="d-satellite">
+      <div class="inv-sat">
+        <div><h2><span class="t-it">Satellite</span><span class="t-de">Satellit</span></h2><div class="sat-info" data-draw="d_sat"></div></div>
+        <button type="button" class="inv-btn sat-new" hidden><span class="t-it">↻ Nuovo token</span><span class="t-de">↻ Neues Token</span></button>
+      </div>
+      <div class="sat-warn" hidden role="alert"><span><span class="t-it">Il token attuale smette di funzionare entro un minuto: il satellite non potrà inviare finché non inserisci quello nuovo.</span><span class="t-de">Das aktuelle Token funktioniert innerhalb einer Minute nicht mehr: Der Satellit kann erst wieder senden, wenn Sie das neue eingeben.</span></span>
+        <button type="button" class="inv-btn sat-ok"><span class="t-it">Conferma nuovo token</span><span class="t-de">Neues Token bestätigen</span></button>
+        <button type="button" class="inv-btn sat-no"><span class="t-it">Annulla</span><span class="t-de">Abbrechen</span></button></div>
+      <p class="cf-err" data-draw="sat_err" role="alert"></p>
+      <div class="inv-tok" id="sattoken" hidden data-draw="tok_panel"></div>
+    </section>
+    <div class="inv-kpis">
+      <div class="inv-kpi"><span><span class="t-it">Installazioni</span><span class="t-de">Installationen</span></span><b data-draw="k_installs" data-source="by_client">—</b></div>
+    </div>
+    <section class="inv-card inv-dcard" id="d-versioni">
+      <h2><span class="t-it">Panoramica</span><span class="t-de">Übersicht</span></h2>
+      <p class="inv-note"><span class="t-it">Clicca una versione per vedere dove è installata.</span><span class="t-de">Klicken Sie auf eine Version, um zu sehen, wo sie installiert ist.</span></p>
+      <div class="inv-vlist" data-draw="d_vlist" data-source="inventory">—</div>
+    </section>
+    <div id="d-elenco">
+      <h2 class="inv-sect"><span class="t-it">Elenco installazioni</span><span class="t-de">Installationsliste</span></h2>
+      <p class="inv-note"><span class="t-it">Una scheda per ogni tipo presente presso il cliente: ogni riga è un'installazione.</span><span class="t-de">Eine Karte pro Typ beim Kunden: Jede Zeile ist eine Installation.</span></p>
+      <p class="cf-err" data-draw="row_err" role="alert"></p>
+      <dialog class="inv-modal" id="addpick" aria-label="Aggiungi">
+      <div class="inv-actform inv-modal-box">
+        <p class="if-title"><span class="t-it">Che cosa vuoi aggiungere?</span><span class="t-de">Was möchten Sie hinzufügen?</span></p>
+        <div class="inv-pick">
+          <button type="button" class="inv-picktile" data-pick="__host"><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-host"/></svg></span><b>Host</b><small><span class="t-it">Server fisico con iLO</span><span class="t-de">Physischer Server mit iLO</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Fortinet"><span class="inv-logo" style="color:#EE3124"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-fortinet"/></svg></span><b>Fortinet</b><small><span class="t-it">Firewall</span><span class="t-de">Firewall</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Palo Alto"><span class="inv-logo" style="color:#F04E23"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-paloalto"/></svg></span><b>Palo Alto</b><small><span class="t-it">Firewall</span><span class="t-de">Firewall</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="SonicWall"><span class="inv-logo" style="color:#FF791A"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-sonicwall"/></svg></span><b>SonicWall</b><small><span class="t-it">Firewall</span><span class="t-de">Firewall</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Windows Server"><span class="inv-logo" style="color:#0078D4"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-windows"/></svg></span><b>Windows Server</b><small><span class="t-it">Server</span><span class="t-de">Server</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Linux"><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-linux"/></svg></span><b>Linux</b><small><span class="t-it">Server o VM</span><span class="t-de">Server oder VM</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Citrix"><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-citrix"/></svg></span><b>Citrix</b><small><span class="t-it">Desktop virtuali</span><span class="t-de">Virtuelle Desktops</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Veeam"><span class="inv-logo" style="color:#00B336"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-veeam"/></svg></span><b>Veeam</b><small><span class="t-it">Backup</span><span class="t-de">Backup</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Broadcom ESXi"><span class="inv-logo" style="color:#E31837"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-broadcom"/></svg></span><b>Broadcom ESXi</b><small><span class="t-it">Hypervisor</span><span class="t-de">Hypervisor</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Proxmox"><span class="inv-logo" style="color:#E57000"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-proxmox"/></svg></span><b>Proxmox</b><small><span class="t-it">Hypervisor</span><span class="t-de">Hypervisor</span></small></button>
+          <button type="button" class="inv-picktile" data-pick="Hyper-V"><span class="inv-logo" style="color:#0078D4"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-hyperv"/></svg></span><b>Hyper-V</b><small><span class="t-it">Hypervisor</span><span class="t-de">Hypervisor</span></small></button>
+        </div>
+        <div class="af-btns">
+          <button type="button" class="inv-btn ap-cancel"><span class="t-it">Annulla</span><span class="t-de">Abbrechen</span></button>
+        </div>
+      </div>
+      </dialog>
+      <dialog class="inv-modal" id="hostform" aria-label="Host">
+      <div class="inv-actform inv-modal-box">
+        <p class="if-title" data-draw="hf_title"></p>
+        <div class="af-row">
+          <label><span><span class="t-it">Nome host *</span><span class="t-de">Hostname *</span></span><input type="text" class="hf-name" autocomplete="off" maxlength="30"></label>
+          <label><span><span class="t-it">Generazione iLO *</span><span class="t-de">iLO-Generation *</span></span><select class="hf-gen"><option value="">—</option><option value="4">iLO 4</option><option value="5">iLO 5</option><option value="6">iLO 6</option><option value="7">iLO 7</option><option value="8">iLO 8</option></select></label>
+          <label><span><span class="t-it">Release firmware iLO *</span><span class="t-de">iLO-Firmware-Release *</span></span><input type="text" class="hf-rel" list="hf-rels" autocomplete="off" maxlength="20" placeholder="2.96"><datalist id="hf-rels" data-draw="hf_rels"></datalist></label>
+        </div>
+        <p class="cf-err" data-draw="hf_err" role="alert"></p>
+        <div class="af-btns">
+          <button type="button" class="inv-btn hf-save"><span class="t-it">Salva host</span><span class="t-de">Host speichern</span></button>
+          <button type="button" class="inv-btn hf-cancel"><span class="t-it">Annulla</span><span class="t-de">Abbrechen</span></button>
+        </div>
+      </div>
+      </dialog>
+      <dialog class="inv-modal" id="instform" aria-label="Installazione">
+      <div class="inv-actform inv-modal-box">
+        <p class="if-title" data-draw="if_title"></p>
+        <div class="af-row">
+          <label><span data-draw="if_lname">Nome *</span><input type="text" class="if-server" autocomplete="off" maxlength="40"></label>
+          <label><span><span class="t-it">Tipo *</span><span class="t-de">Typ *</span></span><select class="if-tipo"><option value="HW">HW</option><option value="VM">VM</option></select></label>
+          <label class="corr"><span><span class="t-it">Host (facoltativo)</span><span class="t-de">Host (optional)</span></span><select class="if-host" data-draw="if_host"></select></label>
+        </div>
+        <div class="af-row">
+          <label class="if-modelwrap"><span data-draw="if_lmodel">Modello *</span><input type="text" class="if-product" list="if-products" autocomplete="off" maxlength="60"><datalist id="if-products" data-draw="if_products"></datalist></label>
+          <label><span><span class="t-it">Versione *</span><span class="t-de">Version *</span></span><input type="text" class="if-version" list="if-versions" autocomplete="off" maxlength="30"><datalist id="if-versions" data-draw="if_versions"></datalist></label>
+        </div>
+        <p class="cf-err" data-draw="if_err" role="alert"></p>
+        <div class="af-btns">
+          <button type="button" class="inv-btn if-save"><span class="t-it">Salva installazione</span><span class="t-de">Installation speichern</span></button>
+          <button type="button" class="inv-btn if-cancel"><span class="t-it">Annulla</span><span class="t-de">Abbrechen</span></button>
+        </div>
+      </div>
+      </dialog>
+      <p class="inv-note inv-noinst"><span class="t-it">Nessuna installazione registrata.</span><span class="t-de">Keine Installation erfasst.</span></p>
+      <div class="inv-grid">
+      <section class="inv-card inv-vcard inv-hostcard" id="d-host" hidden>
+        <h2><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-host"/></svg></span>Host</h2>
+        <div class="inv-scroll">
+          <table class="inv-detail inv-hosttable" data-source="host_summary" data-row-key="key">
+            <thead><tr>
+              <th data-field="host">Host</th>
+              <th data-field="ilo">iLO</th>
+              <th data-field="install" class="corr"><span class="t-it">Installazione</span><span class="t-de">Installation</span></th>
+              <th data-field="cluster" class="corr">Cluster</th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="hc_rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-fortinet" data-vendor="Fortinet" data-open="Fortinet" role="button" tabindex="0" aria-label="Apri la panoramica di Fortinet" hidden>
+        <h2><span class="inv-logo" style="color:#EE3124"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-fortinet"/></svg></span>Fortinet</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Firewall</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Fortinet"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-paloalto" data-vendor="Palo Alto" data-open="Palo Alto" role="button" tabindex="0" aria-label="Apri la panoramica di Palo Alto" hidden>
+        <h2><span class="inv-logo" style="color:#F04E23"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-paloalto"/></svg></span>Palo Alto</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Firewall</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Palo Alto"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-sonicwall" data-vendor="SonicWall" data-open="SonicWall" role="button" tabindex="0" aria-label="Apri la panoramica di SonicWall" hidden>
+        <h2><span class="inv-logo" style="color:#FF791A"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-sonicwall"/></svg></span>SonicWall</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Firewall</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="SonicWall"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-windowsserver" data-vendor="Windows Server" data-open="Windows Server" role="button" tabindex="0" aria-label="Apri la panoramica di Windows Server" hidden>
+        <h2><span class="inv-logo" style="color:#0078D4"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-windows"/></svg></span>Windows Server</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Server</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Windows Server"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-linux" data-vendor="Linux" data-open="Linux" role="button" tabindex="0" aria-label="Apri la panoramica di Linux" hidden>
+        <h2><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-linux"/></svg></span>Linux</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Server</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Distro</span><span class="t-de">Distribution</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Linux"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-citrix" data-vendor="Citrix" data-open="Citrix" role="button" tabindex="0" aria-label="Apri la panoramica di Citrix" hidden>
+        <h2><span class="inv-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-citrix"/></svg></span>Citrix</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Server</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Citrix"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-veeam" data-vendor="Veeam" data-open="Veeam" role="button" tabindex="0" aria-label="Apri la panoramica di Veeam" hidden>
+        <h2><span class="inv-logo" style="color:#00B336"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-veeam"/></svg></span>Veeam</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Server</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Veeam"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-broadcomesxi" data-vendor="Broadcom ESXi" data-open="Broadcom ESXi" role="button" tabindex="0" aria-label="Apri la panoramica di Broadcom ESXi" hidden>
+        <h2><span class="inv-logo" style="color:#E31837"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-broadcom"/></svg></span>Broadcom ESXi</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Host</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Broadcom ESXi"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-proxmox" data-vendor="Proxmox" data-open="Proxmox" role="button" tabindex="0" aria-label="Apri la panoramica di Proxmox" hidden>
+        <h2><span class="inv-logo" style="color:#E57000"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-proxmox"/></svg></span>Proxmox</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Host</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Proxmox"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="inv-card inv-vcard inv-open" id="d-hyperv" data-vendor="Hyper-V" data-open="Hyper-V" role="button" tabindex="0" aria-label="Apri la panoramica di Hyper-V" hidden>
+        <h2><span class="inv-logo" style="color:#0078D4"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#inv-lg-hyperv"/></svg></span>Hyper-V</h2>
+        <p class="inv-note"><span class="t-it">Apri panoramica ›</span><span class="t-de">Übersicht öffnen ›</span></p>
+        <div class="inv-scroll">
+          <table class="inv-detail" data-source="inventory" data-row-key="id">
+            <thead><tr>
+              <th data-field="server">Host</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+              <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+              <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+              <th class="col-act"></th>
+            </tr></thead>
+            <tbody data-draw="d_rows" data-vendor="Hyper-V"></tbody>
+          </table>
+        </div>
+      </section>
+      <button type="button" class="inv-addtile" aria-label="Aggiungi" title="Aggiungi"><span class="plus" aria-hidden="true">+</span><span class="lbl"><span class="t-it">Aggiungi</span><span class="t-de">Hinzufügen</span></span></button>
+      </div>
+    </div>
+
+    <section class="inv-card inv-dcard" id="d-attivita">
+      <div class="inv-head">
+        <h2><span class="t-it">Ultime attività</span><span class="t-de">Letzte Aktivitäten</span></h2>
+        <button type="button" class="inv-btn inv-act-add inv-off"><span class="t-it">+ Aggiungi attività</span><span class="t-de">+ Aktivität hinzufügen</span></button>
+      </div>
+      <p class="inv-note"><span class="t-it">Registro di chi ha fatto cosa su questo cliente.</span><span class="t-de">Protokoll, wer bei diesem Kunden was getan hat.</span></p>
+      <div class="inv-actform" id="actform" hidden>
+        <div class="af-row">
+          <label><span><span class="t-it">Nome *</span><span class="t-de">Vorname *</span></span><input type="text" class="af-first" autocomplete="off"></label>
+          <label><span><span class="t-it">Cognome *</span><span class="t-de">Nachname *</span></span><input type="text" class="af-last" autocomplete="off"></label>
+          <label><span><span class="t-it">Data *</span><span class="t-de">Datum *</span></span><input type="date" class="af-date" min="2000-01-01" max="2099-12-31"></label>
+        </div>
+        <label><span><span class="t-it">Descrizione *</span><span class="t-de">Beschreibung *</span></span><textarea class="af-desc" rows="3"></textarea></label>
+        <label><span><span class="t-it">Link alla richiesta nel sistema di ticketing (facoltativo)</span><span class="t-de">Link zur Anfrage im Ticketsystem (optional)</span></span><input type="url" class="af-link" placeholder="https://" autocomplete="off"></label>
+        <p class="af-err" data-draw="act_err" role="alert"></p>
+        <div class="af-btns">
+          <button type="button" class="inv-btn af-save"><span class="t-it">Salva attività</span><span class="t-de">Aktivität speichern</span></button>
+          <button type="button" class="inv-btn af-cancel"><span class="t-it">Annulla</span><span class="t-de">Abbrechen</span></button>
+        </div>
+      </div>
+      <div class="inv-act" data-draw="d_attivita">—</div>
+    </section>
+  </section>
+
+  <section id="fornitore" hidden>
+    <div class="inv-dhead">
+      <h2 class="inv-dtitle"><span class="inv-logo" data-draw="v_logo">—</span><span data-draw="v_title">—</span></h2>
+      <div class="inv-tech" data-draw="d_tech" data-source="inventory">—</div>
+    </div>
+    <p class="inv-note" data-draw="v_sub">—</p>
+    <div class="inv-kpis">
+      <div class="inv-kpi"><span><span class="t-it">Installazioni</span><span class="t-de">Installationen</span></span><b data-draw="v_installs" data-source="client_vendor">—</b></div>
+      <div class="inv-kpi"><span data-draw="v_lname">Server</span><b data-draw="v_servers_n" data-source="client_vendor">—</b></div>
+      <div class="inv-kpi"><span><span class="t-it">Modelli</span><span class="t-de">Modelle</span></span><b data-draw="v_products_n" data-source="client_vendor">—</b></div>
+      <div class="inv-kpi"><span><span class="t-it">Versioni diverse</span><span class="t-de">Verschiedene Versionen</span></span><b data-draw="v_versions_n" data-source="client_vendor">—</b></div>
+    </div>
+    <div class="inv-vgrid">
+      <section class="inv-card" id="v-versioni">
+        <h2><span class="t-it">Versioni installate</span><span class="t-de">Installierte Versionen</span></h2>
+        <div class="inv-pie" data-draw="v_versions" data-source="inventory">—</div>
+      </section>
+      <section class="inv-card" id="v-prodotti">
+        <h2><span class="t-it">Modelli</span><span class="t-de">Modelle</span></h2>
+        <div class="inv-pie" data-draw="v_products" data-source="inventory">—</div>
+      </section>
+    </div>
+    <section class="inv-card inv-dcard" id="v-elenco">
+      <h2><span class="t-it">Installazioni</span><span class="t-de">Installationen</span></h2>
+      <p class="inv-note"><span class="t-it">Ogni riga è un'installazione, con il server su cui si trova.</span><span class="t-de">Jede Zeile ist eine Installation mit dem Server, auf dem sie liegt.</span></p>
+      <div class="inv-scroll inv-tall">
+        <table class="inv-detail" data-source="inventory" data-row-key="id">
+          <thead><tr>
+            <th data-field="server" data-draw="v_lname">Server</th>
+              <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+            <th data-field="product" data-draw="v_lmodel">Modello</th>
+            <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+            <th data-field="aggiornato"><span class="t-it">Aggiornato</span><span class="t-de">Aktualisiert</span></th>
+            <th><span class="t-it">Orario</span><span class="t-de">Uhrzeit</span></th>
+            <th><span class="t-it">Aggiornato da</span><span class="t-de">Aktualisiert vor</span></th>
+          </tr></thead>
+          <tbody data-draw="v_rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section id="macchina" hidden>
+    <div class="inv-dhead">
+      <h2 class="inv-dtitle" data-draw="h_title">—</h2>
+      <div class="inv-tech" data-draw="d_tech" data-source="inventory">—</div>
+    </div>
+    <p class="inv-note" data-draw="h_sub">—</p>
+    <div class="inv-kpis">
+      <div class="inv-kpi"><span><span class="t-it">Installazioni su questo host</span><span class="t-de">Installationen auf diesem Host</span></span><b data-draw="h_count" data-source="inventory">—</b></div>
+      <div class="inv-kpi"><span><span class="t-it">Installazione</span><span class="t-de">Installation</span></span><b class="txt" data-draw="h_install" data-source="inventory">—</b></div>
+      <div class="inv-kpi"><span>iLO</span><b class="txt" data-draw="h_ilo" data-source="hosts">—</b></div>
+      <div class="inv-kpi"><span>Cluster</span><b class="txt" data-draw="h_cluster" data-source="inventory">—</b></div>
+      <div class="inv-kpi"><span><span class="t-it">VM ospitate</span><span class="t-de">Gehostete VMs</span></span><b data-draw="h_tipo" data-source="inventory">—</b></div>
+    </div>
+    <section class="inv-card inv-dcard" id="h-software">
+      <h2><span class="t-it">Software installato</span><span class="t-de">Installierte Software</span></h2>
+      <p class="inv-note"><span class="t-it">La correlazione: dall'host a ciò che ci è installato, poi le VM sull'hypervisor e gli applicativi sulle VM.</span><span class="t-de">Die Zuordnung: vom Host zur Installation, dann die VMs auf dem Hypervisor und die Anwendungen auf den VMs.</span></p>
+      <div class="inv-scroll inv-tall">
+        <table class="inv-detail" data-source="inventory" data-row-key="id">
+          <thead><tr>
+            <th data-field="server"><span class="t-it">Nome</span><span class="t-de">Name</span></th>
+            <th data-field="tipo"><span class="t-it">Tipo</span><span class="t-de">Typ</span></th>
+            <th data-field="runs_on"><span class="t-it">Gira su</span><span class="t-de">Läuft auf</span></th>
+            <th data-field="vendor"><span class="t-it">Vendor</span><span class="t-de">Hersteller</span></th>
+            <th data-field="product"><span class="t-it">Modello</span><span class="t-de">Modell</span></th>
+            <th data-field="version"><span class="t-it">Versione</span><span class="t-de">Version</span></th>
+          </tr></thead>
+          <tbody data-draw="h_rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+  </div>
+
+  </div>
+</div>
+
+<script src="static/app.js"></script>
+
+</div>
+<script src="static/pages.js"></script>
+</body>
+</html>

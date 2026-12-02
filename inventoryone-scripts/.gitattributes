@@ -1,0 +1,4 @@
+*.py text eol=lf
+*.sh text eol=lf
+# PowerShell 5.1: fine riga Windows, file in UTF-8 con BOM
+*.ps1 text eol=crlf

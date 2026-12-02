@@ -1,0 +1,11 @@
+# Dipendenze dirette del backend. Il file da installare è requirements.txt, generato da questo con versioni e hash di
+# tutte le dipendenze (anche indirette): come rigenerarlo è scritto nel README («Dipendenze»).
+fastapi==0.165.0
+# Starlette esplicito: le versioni < 0.49.1 permettono un blocco del server senza login (CVE-2025-62727)
+starlette==1.10.0
+uvicorn[standard]==0.34.0
+sqlalchemy==2.0.36
+psycopg[binary]==3.2.3
+argon2-cffi==23.1.0
+itsdangerous==2.2.0
+alembic==1.14.0

@@ -1,0 +1,19 @@
+# Caddy: riceve le richieste in HTTPS e le passa a InventoryOne (che ascolta solo in locale sulla porta 8000).
+# File scritto da scripts/setup.sh in /etc/caddy/Caddyfile: @SITE@ è il nome o l'IP del sito, @TLS@ il tipo di certificato
+#   internal        certificato emesso dalla CA interna di Caddy (rete interna)
+#   tua@email.it    certificato Let's Encrypt (dominio pubblico raggiungibile da Internet sulle porte 80 e 443)
+{
+	# Se il sito si apre con un indirizzo IP, il browser non dice a Caddy quale sito vuole (niente SNI):
+	# senza questa riga Caddy non saprebbe quale certificato presentare e il collegamento HTTPS fallirebbe.
+	default_sni @SITE@
+}
+
+@SITE@ {
+	tls @TLS@
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:8000
+}

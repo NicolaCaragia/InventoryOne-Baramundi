@@ -1,0 +1,15 @@
+# dati di ogni installazione: non vanno nel repository
+config.json
+agent-id
+secrets/
+logs/
+in-arrivo/
+
+# Python portabile: si crea con tools\Get-PortablePython.ps1 (binari, circa 30 MB), non va nel repository
+python/
+
+# copia del catalogo: l'unica sorgente è il repository inventoryone-scripts (tools\Copy-Scripts.ps1)
+scripts/
+
+__pycache__/
+*.pyc

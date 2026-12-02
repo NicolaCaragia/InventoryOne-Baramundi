@@ -1,0 +1,4 @@
+# Librerie Python usate dagli script del catalogo (dipendenze dirette). Il file che si installa è requirements.txt,
+# generato da questo con versioni e hash di tutte le dipendenze: vedi il README del catalogo («Librerie Python»).
+# requests >= 2.32.4: corregge CVE-2024-47081
+requests==2.34.2

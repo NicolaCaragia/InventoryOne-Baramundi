@@ -1,0 +1,5 @@
+# Non usato (serve solo con Icinga2), ma l'engine richiede il file.
+server_api_url = "https://localhost:5665/v1/actions"
+username = "nessuno"
+password = ""
+disable_ssl_verification = false

@@ -1,0 +1,50 @@
+[
+ {
+  "id": "h0001",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-01",
+  "ilo": "iLO 7 1.12"
+ },
+ {
+  "id": "h0002",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-02",
+  "ilo": "iLO 7 1.12"
+ },
+ {
+  "id": "h0003",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-03",
+  "ilo": "iLO 7 1.12"
+ },
+ {
+  "id": "h0004",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-04",
+  "ilo": "iLO 7 1.12"
+ },
+ {
+  "id": "h0005",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-05",
+  "ilo": "iLO 7 1.12"
+ },
+ {
+  "id": "h0006",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-06",
+  "ilo": "iLO 7 1.12"
+ },
+ {
+  "id": "h0007",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-07",
+  "ilo": "iLO 7 1.12"
+ },
+ {
+  "id": "h0008",
+  "client": "301245-BERTOLI MECCANICA",
+  "host": "HOST-08",
+  "ilo": "iLO 7 1.12"
+ }
+]

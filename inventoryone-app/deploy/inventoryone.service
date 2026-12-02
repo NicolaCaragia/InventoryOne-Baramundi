@@ -1,0 +1,33 @@
+# Servizio di InventoryOne (installato da scripts/setup.sh in /etc/systemd/system/)
+[Unit]
+Description=InventoryOne - inventario clienti e asset
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=inventoryone
+Group=inventoryone
+WorkingDirectory=/opt/inventoryone/backend
+EnvironmentFile=/etc/inventoryone/inventoryone.env
+# a ogni avvio porta il database all'ultima versione (non fa nulla se è già aggiornato)
+ExecStartPre=/opt/inventoryone/venv/bin/alembic upgrade head
+# un solo processo: il limite dei tentativi di accesso è tenuto in memoria. Ascolta solo in locale: all'esterno risponde Caddy.
+ExecStart=/opt/inventoryone/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1 --log-level info
+Restart=always
+RestartSec=3
+
+# il servizio non può modificare il sistema
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

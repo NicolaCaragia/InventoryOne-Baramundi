@@ -1,0 +1,9 @@
+# Dipendenze per sviluppo e test (oltre a quelle del backend). Si genera requirements-dev.txt con gli hash:
+# vedi il README («Dipendenze»).
+-r requirements.in
+# pytest >= 9.0.3: corregge PYSEC-2026-1845 (cartelle temporanee prevedibili in /tmp)
+pytest==9.2.0
+# client del TestClient di Starlette 1.x (httpx semplice è deprecato)
+httpx2==2.16.2
+# controllo delle vulnerabilità note nelle dipendenze, prima di un rilascio
+pip-audit==2.10.1

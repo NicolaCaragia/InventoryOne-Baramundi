@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Clienti della VM collector: un webhook e un token per ogni cliente, con codice e nome.
+# Installato da install.sh come /usr/local/sbin/collector-client.
+#
+# Con InventoryOne collegato (DB_HOST in collector.conf) i clienti e i loro token si creano in InventoryOne e
+# collector-sync li porta qui ogni minuto: add, renew, rename e remove sono disattivati. Restano:
+#   sudo collector-client list                        codice e nome dei clienti (webhook presenti)
+#   sudo collector-client sync                        allinea subito i webhook con InventoryOne
+#
+# Senza InventoryOne (laboratorio, DB_HOST vuoto):
+#   sudo collector-client add CODICE "Nome cliente"   crea il webhook e stampa cosa scrivere nell'agent
+#   sudo collector-client renew CODICE                nuovo token (il vecchio smette subito di funzionare)
+#   sudo collector-client rename CODICE "Nuovo nome"  cambia il nome (il token resta)
+#   sudo collector-client remove CODICE               toglie il webhook: gli invii del cliente vengono rifiutati
+#
+# Codice e nome sono scritti nel webhook, non li sceglie l'agent: un agent può inviare solo per il suo cliente.
+set -euo pipefail
+WEBHOOKS=${WEBHOOKS:-/etc/tornado_webhook_collector/webhooks}
+TEMPLATE=${TEMPLATE:-/opt/inventoryone-collector/webhook.json.template}
+CONF=${COLLECTOR_CONF:-/etc/inventoryone-collector/collector.conf}
+
+die() { echo "✘ $*" >&2; exit 1; }
+conf_get() { grep -E "^$1=" "$CONF" 2>/dev/null | head -1 | cut -d= -f2- || true; }
+apply() {  # il collector carica i webhook solo all'avvio; senza webhook resta fermo
+  [ -z "${COLLECTOR_TEST:-}" ] || return 0
+  if ls "$WEBHOOKS"/inv-*.json >/dev/null 2>&1; then systemctl restart tornado-webhook-collector; else systemctl stop tornado-webhook-collector; fi
+}
+[ "$(id -u)" -eq 0 ] || [ -n "${COLLECTOR_TEST:-}" ] || die "Lancia il comando con sudo."
+cmd=${1:-}; code=${2:-}; name=${3:-}
+file="$WEBHOOKS/inv-$code.json"
+valid_code() { [[ "$code" =~ ^[A-Za-z0-9]{3,12}$ ]] || die "Codice cliente non valido: da 3 a 12 lettere o numeri, come in InventoryOne."; }
+valid_name() {
+  name=$(printf '%s' "$name" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+  [ -n "$name" ] || die "Manca il nome del cliente:  collector-client $cmd $code \"Nome cliente\""
+  [ "${#name}" -le 80 ] || die "Nome troppo lungo (massimo 80 caratteri)."
+}
+field() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]] if sys.argv[2]=="token" else json.load(open(sys.argv[1]))["collector_config"]["payload"][sys.argv[2]])' "$file" "$1"; }
+
+# scrive il webhook dal modello: i valori passano da Python come JSON, quindi un nome con virgolette o & non rompe il file
+render() {  # render TOKEN
+  ( umask 077; python3 - "$TEMPLATE" "$code" "$name" "$1" > "$file.tmp" <<'PY'
+import json, sys
+tpl, code, name, token = sys.argv[1:5]
+text = open(tpl, encoding="utf-8").read()
+for k, v in (("@CODE@", code), ("@NAME@", name), ("@TOKEN@", token)):
+    text = text.replace(k, json.dumps(v)[1:-1])
+json.loads(text)  # deve restare JSON valido
+sys.stdout.write(text)
+PY
+  )
+  mv "$file.tmp" "$file"
+  [ -n "${COLLECTOR_TEST:-}" ] || { chown root:tornado "$file"; chmod 640 "$file"; }
+}
+
+show() {  # show TOKEN
+  local site fp; site=$(conf_get PUBLIC_NAME); fp=$(conf_get TLS_FINGERPRINT)
+  echo "Cliente $code «$name»: webhook pronto. Nel config.json dell'agent del cliente:"
+  echo
+  echo "  \"client\": { \"code\": \"$code\", \"name\": $(python3 -c 'import json,sys; print(json.dumps(sys.argv[1], ensure_ascii=False))' "$name") },"
+  echo "  \"send\":   { \"url\": \"https://$site/event/inv-$code\", \"secret\": \"tornado\" }"
+  echo
+  echo "e sul server di management del cliente:   .\\agent.ps1 -AddSecret tornado -Token"
+  echo "con questo token (non viene mostrato di nuovo):"
+  echo
+  echo "  $1"
+  echo
+  [ -z "$fp" ] || echo "Impronta del certificato della VM (per confrontarla a mano; il satellite oggi non la controlla, il pinning è previsto): $fp"
+}
+
+new_token() { python3 -c 'import secrets; print(secrets.token_urlsafe(36))'; }
+
+managed() {  # con InventoryOne i webhook li scrive collector-sync: a mano verrebbero sovrascritti o tolti
+  [ -z "$(conf_get DB_HOST)" ] || die "I clienti e i loro token si gestiscono in InventoryOne (Clienti → Aggiungi cliente, o «Nuovo token» nel dettaglio): collector-sync li porta qui entro un minuto. Per allineare subito: sudo collector-client sync"
+}
+case "$cmd" in add|renew|rename|remove) managed ;; esac
+
+case "$cmd" in
+  sync)
+    [ -n "$(conf_get DB_HOST)" ] || die "DB_HOST vuoto in $CONF: nessun InventoryOne da cui leggere i clienti."
+    systemctl start collector-sync.service || true
+    journalctl -u collector-sync.service -n 5 --no-pager -o cat ;;
+  add)
+    valid_code; valid_name
+    [ ! -f "$file" ] || die "Il cliente $code ha già un webhook: per un token nuovo usa «renew», per il nome «rename»."
+    t=$(new_token); render "$t"; apply; show "$t" ;;
+  renew)
+    valid_code; [ -f "$file" ] || die "Il cliente $code non ha un webhook: usa «add»."
+    name=$(field client_name); t=$(new_token); render "$t"; apply; show "$t" ;;
+  rename)
+    valid_code; valid_name; [ -f "$file" ] || die "Il cliente $code non ha un webhook: usa «add»."
+    render "$(field token)"; apply; echo "Cliente $code: ora si chiama «$name» (il token non cambia)." ;;
+  remove)
+    valid_code; rm -f "$file"; apply; echo "Webhook del cliente $code tolto." ;;
+  list)
+    for f in "$WEBHOOKS"/inv-*.json; do
+      [ -e "$f" ] || continue
+      python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["collector_config"]["payload"]; print("%-12s  %s" % (p["client"], p.get("client_name", "")))' "$f"
+    done ;;
+  *) sed -n '3,16p' "$0"; exit 1 ;;
+esac

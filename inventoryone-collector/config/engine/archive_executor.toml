@@ -1,0 +1,10 @@
+# L'executor archive scrive ogni rapporto ricevuto in un file JSON Lines (un evento per riga):
+#   /var/lib/inventoryone-collector/archive/<CLIENTE>/<AAAA-MM-GG>.jsonl
+# Il forwarder legge questi file e li consegna a InventoryOne.
+base_path = "/var/lib/inventoryone-collector/archive"
+default_path = "/_altro/eventi.jsonl"
+file_cache_size = 50
+file_cache_ttl_secs = 5
+
+[paths]
+"report" = "/${client}/${day}.jsonl"

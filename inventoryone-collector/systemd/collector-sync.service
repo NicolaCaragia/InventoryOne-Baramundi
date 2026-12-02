@@ -1,0 +1,14 @@
+[Unit]
+Description=InventoryOne collector-sync (webhook dei clienti presi da InventoryOne)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# root: scrive i webhook (root:tornado 640) e riavvia tornado-webhook-collector; legge solo la vista collector_clients
+ExecStart=/usr/bin/python3 /opt/inventoryone-collector/collector-sync.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/etc/tornado_webhook_collector/webhooks

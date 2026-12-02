@@ -1,0 +1,27 @@
+# Tornado Engine della VM collector (installato in /etc/tornado/tornado.toml).
+# Riceve gli eventi dal webhook collector sulla porta TCP 4747, solo dalla macchina stessa.
+
+[logger]
+level = "warn,tornado=info"
+stdout_output = true
+
+[logger.tracing_elastic_apm]
+apm_output = false
+apm_server_url = "http://localhost:8200"
+
+[tornado]
+
+[tornado.daemon]
+event_tcp_socket_enabled = true
+event_socket_ip = "127.0.0.1"
+event_socket_port = 4747
+nats_enabled = false
+
+# API e monitoraggio di Tornado: solo dalla macchina stessa
+web_server_ip = "127.0.0.1"
+web_server_port = 4748
+web_max_json_payload_size = 4194304
+message_queue_size = 10000
+
+[tornado.daemon.auth.role_permissions]
+admin = ["ConfigView", "RuntimeConfigView"]

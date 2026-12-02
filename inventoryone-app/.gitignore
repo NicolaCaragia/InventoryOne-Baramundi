@@ -1,0 +1,22 @@
+# segreti e dati locali
+.env
+backups/
+*.db
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# editor / sistema
+.idea/
+.vscode/
+.DS_Store
+node_modules/
+
+
+# certificato radice copiato dall'installazione
+inventoryone-root.crt

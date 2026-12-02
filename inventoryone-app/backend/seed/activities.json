@@ -1,0 +1,200 @@
+[
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1785083580000,
+  "date": "2026-07-26",
+  "desc": "Intervento da remoto per un utente bloccato sull'accesso al desktop virtuale.",
+  "first": "Elena",
+  "last": "Marchetti",
+  "link": "https://ticket.example.com/browse/INC-85691"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1793112060000,
+  "date": "2026-10-27",
+  "desc": "Configurata la VPN site-to-site con la nuova sede.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": ""
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1777567260000,
+  "date": "2026-04-30",
+  "desc": "Pulizia di regole firewall obsolete concordata con il referente del cliente.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": "https://ticket.example.com/browse/INC-61910"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1786107480000,
+  "date": "2026-08-07",
+  "desc": "Aggiornamento firmware firewall alla versione consigliata, finestra di manutenzione notturna.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": ""
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1778166900000,
+  "date": "2026-05-07",
+  "desc": "Revisione dei certificati in scadenza, rinnovo e installazione sul firewall.",
+  "first": "Nicolae",
+  "last": "Caragia",
+  "link": "https://ticket.example.com/browse/INC-88525"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1778073660000,
+  "date": "2026-05-06",
+  "desc": "Aggiornato il template dei desktop virtuali con le ultime patch.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": ""
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1781367720000,
+  "date": "2026-06-13",
+  "desc": "Analisi di un picco di traffico segnalato dal cliente, nessuna anomalia trovata.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": ""
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1779444840000,
+  "date": "2026-05-22",
+  "desc": "Aggiornamento dell'hypervisor sull'host principale, VM spostate durante l'intervento.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": "https://ticket.example.com/browse/INC-39225"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1784981100000,
+  "date": "2026-07-25",
+  "desc": "Aggiornamento firmware firewall alla versione consigliata, finestra di manutenzione notturna.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": "https://ticket.example.com/browse/INC-86294"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1778774520000,
+  "date": "2026-05-14",
+  "desc": "Pulizia di regole firewall obsolete concordata con il referente del cliente.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": "https://ticket.example.com/browse/INC-36351"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1786977000000,
+  "date": "2026-08-17",
+  "desc": "Creata regola firewall per l'accesso VPN di un nuovo consulente esterno.",
+  "first": "Elena",
+  "last": "Marchetti",
+  "link": ""
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1778171160000,
+  "date": "2026-05-07",
+  "desc": "Revisione dei certificati in scadenza, rinnovo e installazione sul firewall.",
+  "first": "Elena",
+  "last": "Marchetti",
+  "link": ""
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1784718720000,
+  "date": "2026-07-22",
+  "desc": "Verifica del ripristino di una macchina virtuale da backup: test riuscito.",
+  "first": "Giulia",
+  "last": "Ferri",
+  "link": ""
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1784916240000,
+  "date": "2026-07-24",
+  "desc": "Installate le patch di sicurezza mensili sui server Windows, riavvio concordato con il cliente.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": "https://ticket.example.com/browse/INC-86913"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1777796280000,
+  "date": "2026-05-03",
+  "desc": "Configurata la VPN site-to-site con la nuova sede.",
+  "first": "Sara",
+  "last": "Colombo",
+  "link": "https://ticket.example.com/browse/INC-48915"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1779696360000,
+  "date": "2026-05-25",
+  "desc": "Controllo periodico dello stato dei backup e dello spazio sul repository.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": "https://ticket.example.com/browse/INC-55509"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1784717760000,
+  "date": "2026-07-22",
+  "desc": "Aggiornamento dell'hypervisor sull'host principale, VM spostate durante l'intervento.",
+  "first": "Giulia",
+  "last": "Ferri",
+  "link": "https://ticket.example.com/browse/INC-22840"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1779032640000,
+  "date": "2026-05-17",
+  "desc": "Controllo periodico dello stato dei backup e dello spazio sul repository.",
+  "first": "Andrea",
+  "last": "Greco",
+  "link": "https://ticket.example.com/browse/INC-60090"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1790328720000,
+  "date": "2026-09-25",
+  "desc": "Aggiornamento di iLO e BIOS sui server ProLiant.",
+  "first": "Marco",
+  "last": "Bellini",
+  "link": "https://ticket.example.com/browse/INC-49723"
+ },
+ {
+  "client": "301245-BERTOLI MECCANICA",
+  "createdAt": 1788702300000,
+  "date": "2026-09-06",
+  "desc": "Controllo periodico dello stato dei backup e dello spazio sul repository.",
+  "first": "Nicolae",
+  "last": "Caragia",
+  "link": ""
+ },
+ {
+  "client": "410872-ROSSI LOGISTICA",
+  "createdAt": 1790000000000,
+  "date": "2026-09-21",
+  "desc": "Aggiornato il firewall alla versione 7.2.8 fuori orario.",
+  "first": "Chiara",
+  "last": "Ferri",
+  "link": "https://ticket.example.com/browse/INC-91020"
+ },
+ {
+  "client": "410872-ROSSI LOGISTICA",
+  "createdAt": 1793500000000,
+  "date": "2026-11-03",
+  "desc": "Aggiunto il nodo Proxmox al monitoraggio e verificata la copia notturna.",
+  "first": "Chiara",
+  "last": "Ferri",
+  "link": ""
+ }
+]

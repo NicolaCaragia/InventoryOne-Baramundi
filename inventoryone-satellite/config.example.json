@@ -1,0 +1,9 @@
+{
+  "client": { "code": "ACME01", "name": "Cliente di esempio" },
+  "send": {
+    "url": "https://inv-collector.tuodominio.it/event/inv-ACME01",
+    "secret": "tornado",
+    "proxy": ""
+  },
+  "satellite": { "port": 5660 }
+}

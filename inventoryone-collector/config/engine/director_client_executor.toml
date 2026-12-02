@@ -1,0 +1,5 @@
+# Non usato (serve solo con NetEye), ma l'engine richiede il file.
+server_api_url = "https://localhost/neteye/director"
+username = "nessuno"
+password = ""
+disable_ssl_verification = false

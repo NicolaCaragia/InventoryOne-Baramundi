@@ -1,0 +1,28 @@
+{
+  "name": "archivia",
+  "description": "Rapporto di un agent: scritto in archive/<cliente>/<giorno>.jsonl, da dove il forwarder lo consegna a InventoryOne. Cliente e giorno vanno nel percorso del file, quindi si accettano solo valori controllati.",
+  "continue": true,
+  "active": true,
+  "constraint": {
+    "WHERE": {
+      "type": "AND",
+      "operators": [
+        { "type": "equals", "first": "${event.type}", "second": "inventoryone" },
+        { "type": "regex", "regex": "^[A-Za-z0-9]{3,12}$", "target": "${event.payload.client}" },
+        { "type": "regex", "regex": "^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$", "target": "${event.payload.day}" }
+      ]
+    },
+    "WITH": {}
+  },
+  "actions": [
+    {
+      "id": "archive",
+      "payload": {
+        "archive_type": "report",
+        "client": "${event.payload.client}",
+        "day": "${event.payload.day}",
+        "event": "${event}"
+      }
+    }
+  ]
+}

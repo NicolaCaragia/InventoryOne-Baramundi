@@ -1,0 +1,19 @@
+[Unit]
+Description=Tornado Engine (InventoryOne collector: archivia i rapporti degli agent)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tornado
+Group=tornado
+ExecStart=/usr/local/bin/tornado_engine --config-dir=/etc/tornado daemon
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/inventoryone-collector/archive
+
+[Install]
+WantedBy=multi-user.target
