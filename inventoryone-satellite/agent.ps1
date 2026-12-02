@@ -153,7 +153,6 @@ function Invoke-CheckScript($Cfg, $CheckDef, [int]$DefaultTimeout) {
     $psi.CreateNoWindow = $true
     # informazioni per lo script, e le credenziali solo nell'ambiente del processo figlio
     $psi.EnvironmentVariables['INV_CLIENT'] = [string]$Cfg.client.code
-    $psi.EnvironmentVariables['INV_CLIENT_NAME'] = [string]$Cfg.client.name
     $psi.EnvironmentVariables['INV_CHECK'] = [string]$CheckDef.name
     $psi.EnvironmentVariables['PYTHONIOENCODING'] = 'utf-8'
     foreach ($k in 'INV_USER', 'INV_PASSWORD', 'INV_TOKEN') { $psi.EnvironmentVariables.Remove($k) }
@@ -195,10 +194,8 @@ function Read-Config {
     if (-not (Test-Path $ConfigPath)) { throw "Configurazione non trovata: $ConfigPath (parti da config.example.json)" }
     $cfg = Get-Content -Path $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($cfg.send.to -and [string]$cfg.send.to -notin 'collector', 'satellite') { throw 'config.json: "send.to" deve essere "collector" (predefinito) o "satellite"' }
-    if ($cfg.client -isnot [pscustomobject]) { throw 'config.json: "client" deve essere { "code": "ACME01", "name": "Nome del cliente" }' }
+    if ($cfg.client -isnot [pscustomobject]) { throw 'config.json: "client" deve essere { "code": "ACME01" }' }
     if ([string]$cfg.client.code -notmatch '^[A-Za-z0-9]{3,12}$') { throw 'config.json: "client.code" deve essere il codice cliente di InventoryOne (3-12 lettere o numeri)' }
-    $name = ([string]$cfg.client.name).Trim()
-    if (-not $name -or $name.Length -gt 80) { throw 'config.json: "client.name" è obbligatorio (massimo 80 caratteri)' }
     # «checks» è facoltativo: di norma i check li lancia Baramundi sui client e il satellite li riceve e li inoltra.
     # Serve solo per far eseguire qualche check al satellite stesso (per esempio questo server).
     if (-not $cfg.checks -and [string]$cfg.send.to -eq 'satellite') { throw 'config.json: con "send.to": "satellite" serve almeno un check in "checks"' }
@@ -314,7 +311,7 @@ function Send-Forward($Cfg, [string]$File) {
             # l'host è quello dell'agente che ha letto le macchine; «via» è il satellite che le inoltra
             agent    = [ordered]@{ id = [string]$child.agent.id; version = [string]$child.agent.version; host = $host_
                                    via = [ordered]@{ id = Get-AgentId; host = $env:COMPUTERNAME; version = $AgentVersion; received = [string]$in.received_at; from_ip = [string]$in.source_ip } }
-            client   = [ordered]@{ code = [string]$Cfg.client.code; name = ([string]$Cfg.client.name).Trim() }   # il cliente è quello del satellite
+            client   = [ordered]@{ code = [string]$Cfg.client.code }   # il cliente è quello del satellite
             started  = [string]$child.started
             finished = [string]$child.finished
             machines = @($child.machines)
@@ -513,7 +510,7 @@ try {
             $report = [ordered]@{
                 schema   = 1
                 agent    = [ordered]@{ id = Get-AgentId; version = $AgentVersion; host = $env:COMPUTERNAME }
-                client   = [ordered]@{ code = [string]$cfg.client.code; name = ([string]$cfg.client.name).Trim() }
+                client   = [ordered]@{ code = [string]$cfg.client.code }
                 started  = $started.ToUniversalTime().ToString('o')
                 finished = (Get-Date).ToUniversalTime().ToString('o')
                 machines = @($machines)

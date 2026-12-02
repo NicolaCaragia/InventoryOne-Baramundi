@@ -1040,7 +1040,7 @@ const copyText = async (text, btn, input) => {
 const tkEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const showToken = (box, res, created) => {
   if (!box || !res || !res.token) return;
-  const config = '"client": { "code": ' + JSON.stringify(res.code) + ', "name": ' + JSON.stringify(res.name) + ' },\n'
+  const config = '"client": { "code": ' + JSON.stringify(res.code) + ' },\n'
     + '"send":   { "url": ' + JSON.stringify(res.send_url) + ', "secret": "tornado" }';
   const head = tkEl('p', 'tk-head', created ? L('Cliente ' + res.client + ' creato', 'Kunde ' + res.client + ' angelegt')
     : L('Nuovo token per ' + res.client, 'Neues Token für ' + res.client));

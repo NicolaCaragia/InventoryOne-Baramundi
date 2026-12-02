@@ -1,5 +1,5 @@
 {
-  "client": { "code": "ACME01", "name": "Cliente di esempio" },
+  "client": { "code": "ACME01" },
   "send": {
     "url": "https://inv-collector.tuodominio.it/event/inv-ACME01",
     "secret": "tornado",

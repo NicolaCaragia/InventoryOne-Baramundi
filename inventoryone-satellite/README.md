@@ -98,7 +98,6 @@ check).
 | Campo | Significato |
 |---|---|
 | `client.code` | codice cliente di InventoryOne (3-12 lettere o numeri). Il cliente vero lo decide il token: se questo codice è diverso, il rapporto va comunque al cliente del token e il collector lo segnala |
-| `client.name` | nome del cliente (massimo 80 caratteri) |
 | `send.url` | webhook del cliente sulla VM collector: `https://<VM collector>/event/inv-CODICE` |
 | `send.secret` | nome della credenziale con il token (di solito `tornado`) |
 | `send.proxy` | proxy per raggiungere la VM collector (facoltativo) |
@@ -179,7 +178,7 @@ Il satellite unisce i risultati di tutti i check (anche quelli falliti) e manda 
 {
   "schema": 1,
   "agent": { "id": "…guid stabile…", "version": "0.2.0", "host": "SRV-MGMT01" },
-  "client": { "code": "ACME01", "name": "ACME S.p.A." },
+  "client": { "code": "ACME01" },
   "started": "2026-11-27T08:00:00Z", "finished": "2026-11-27T08:00:40Z",
   "machines": [ { "kind": "firewall", "vendor": "Fortinet", "name": "FW-01", "check": "fw01", "...": "..." } ],
   "checks":   [ { "name": "fw01", "script": "firewall/fortinet/fortigate.py", "ok": true, "ms": 812, "machines": 2, "error": "" } ]

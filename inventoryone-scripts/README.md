@@ -92,7 +92,7 @@ Every script, Python or PowerShell, must behave like this:
 |---|---|
 | **Arguments** | those of `args` in `config.json`: `--key value` (Python) or `-Key value` (PowerShell); `true` = the option alone |
 | **Credentials** | in the environment variables `INV_USER`, `INV_PASSWORD`, `INV_TOKEN`, never on the command line |
-| **Other variables** | `INV_CLIENT` (customer code), `INV_CLIENT_NAME` (customer name), `INV_CHECK` (check name) |
+| **Other variables** | `INV_CLIENT` (customer code), `INV_CHECK` (check name) |
 | **Result** | one JSON document on stdout: `{"machines": [ ... ]}`; exit code **0** |
 | **Error** | exit code **other than 0**, message on stderr (the last line ends up in the report) |
 | **Time** | if it exceeds the timeout, the agent stops it (with all child processes) and records the error |
