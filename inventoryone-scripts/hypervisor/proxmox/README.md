@@ -21,9 +21,9 @@ written in the Baramundi job**.
 
 | What | Detail |
 |---|---|
-| **Where it runs** | on the Baramundi/satellite server, as an administrator or SYSTEM (like the Baramundi jobs on that server) |
+| **Where it runs** | on the satellite machine, as an administrator or SYSTEM (like the Baramundi jobs on that machine) |
 | **On the satellite** | the portable Python (`.\tools\Get-PortablePython.ps1`) and the folder `scripts\hypervisor\proxmox\` (the `.ps1` and `.py` files, plus `scripts\_lib`, copied with `tools\Copy-Scripts.ps1 -Check hypervisor\proxmox`) |
-| **Network** | the satellite server must reach the Proxmox node on **TCP 8006** (the API; web interface port) |
+| **Network** | the machine running the check (normally the satellite) must reach the Proxmox node on **TCP 8006** (the API; web interface port) |
 | **Proxmox account** | an **API token** whose effective permission is only `Sys.Audit` on `/` (see below) |
 | **Certificate** | Proxmox uses a self-signed certificate by default: pass its SHA-256 fingerprint (`-Fingerprint`), or the CA file (`-CaFile`). With a public certificate nothing is needed |
 
@@ -115,7 +115,7 @@ The credential is stored encrypted (DPAPI, machine scope) and can be read only o
 
 ### 2. The Baramundi job
 
-Run by Baramundi on the satellite server; nothing is needed in the satellite's `config.json`:
+Run by a Baramundi job on the satellite machine (the one with the portable Python and the credential); nothing is needed in the satellite's `config.json`:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Program Files\InventoryOne-Satellite\scripts\hypervisor\proxmox\proxmox_version.ps1" -PveHost 10.0.0.5 -Fingerprint AB:CD:... -SendTo http://localhost:5660/report

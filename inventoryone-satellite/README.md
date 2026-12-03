@@ -1,18 +1,22 @@
-# Satellite (sul server Baramundi)
+# Satellite (macchina del cliente)
 
-Uno per cliente, installato sul **server Baramundi** del cliente (Windows). È il centro dell'infrastruttura:
-- **Baramundi** fa eseguire gli script del catalogo ai client con i suoi job (sui client c'è solo l'agent di
-  Baramundi); lo script, lanciato con `-SendTo`, manda il risultato al **ricevitore** del satellite (porta 5660);
-- il satellite fa anche **i suoi check**, andando lui a leggere firewall, iLO, hypervisor… (via API, SNMP, WinRM, SSH);
-- manda **tutto** alla VM collector, nella tua DMZ in cloud, in HTTPS (il webhook). È l'unico, presso il cliente, che
-  conosce il token del collector.
+Uno per cliente: una **macchina Windows nella rete del cliente** (non serve che sia il server Baramundi). È il punto di
+raccolta dei dati di quel cliente:
+- **Baramundi** esegue gli script del catalogo con i suoi job, sui client (sui client c'è solo l'agent di Baramundi);
+  lo script, lanciato con `-SendTo`, manda il risultato al **ricevitore** del satellite (porta 5660). Gli stessi job
+  possono leggere anche firewall, iLO e hypervisor (via API, SNMP, WinRM, SSH): chi li esegue manda comunque il
+  risultato qui;
+- il satellite manda **tutto** alla VM collector, nella tua DMZ in cloud, in HTTPS (il webhook). È l'unica macchina,
+  presso il cliente, che conosce il token del collector;
+- facoltativo: il satellite può anche eseguire lui stesso qualche check (sezione più sotto), ma di norma i check li
+  esegue Baramundi.
 
 ```
  AGENT1 (client Baramundi) ──HTTP :5660──┐
  AGENT2 (client Baramundi) ──HTTP :5660──┤
                                          ▼
- SERVER BARAMUNDI = SATELLITE: ricevitore :5660 → in-arrivo\ → inoltro subito ──HTTPS──► collector (DMZ) ──► InventoryOne
-                               + i suoi check (firewall, iLO, ESXi…) ──────────────HTTPS──►
+ SATELLITE (macchina del cliente): ricevitore :5660 → in-arrivo\ → inoltro subito ──HTTPS──► collector (DMZ) ──► InventoryOne
+                                  + i suoi eventuali check ──────────────────────────HTTPS──►
 ```
 
 ```
@@ -28,16 +32,16 @@ satellite\
 └── logs\                   agent.log e last-report.json
 ```
 
-## Installare (sul server Baramundi)
+## Installare (sulla macchina satellite)
 
 1. **In InventoryOne** un amministratore crea il cliente (codice e nome): mostra **una volta** il token e le righe per
    `config.json`. Entro un minuto la VM collector lo accetta.
-2. **Copia la cartella** sul server Baramundi in `C:\Program Files\InventoryOne-Satellite` (già protetta da Windows:
+2. **Copia la cartella** sulla macchina satellite in `C:\Program Files\InventoryOne-Satellite` (già protetta da Windows:
    solo gli amministratori la modificano, e il satellite gira come SYSTEM). Da uno ZIP scaricato, sblocca i file:
    ```powershell
    Get-ChildItem 'C:\Program Files\InventoryOne-Satellite' -Recurse | Unblock-File
    ```
-3. **Solo se il satellite deve eseguire qualche check lui stesso** (di norma no: i check li lancia Baramundi sui
+3. **Solo se il satellite deve eseguire qualche check lui stesso** (di norma no: i check li esegue Baramundi sui
    client; vedi «Check eseguiti dal satellite» più sotto), copia dal catalogo l'aiuto comune (`_lib\`, `requirements.txt`) e i check che servono, con lo stesso percorso.
    Il catalogo, il repository `inventoryone-scripts` (da clonare accanto al satellite), è l'unica sorgente: nel satellite questi file non si modificano. Dalla cartella del satellite:
    ```powershell
@@ -46,13 +50,13 @@ satellite\
    Si può fare anche sul PC prima di copiare la cartella: lì il catalogo è accanto e `-Catalog` non serve. Se avvisa
    che `requirements.txt` è cambiato, rilancia `.\tools\Get-PortablePython.ps1` su un PC con Internet.
 4. **`config.json`** da `config.example.json`: dice solo di quale cliente è il satellite e dove mandare i dati (campi più sotto).
-5. **Token del collector**, cifrato su questo server:
+5. **Token del collector**, cifrato su questa macchina:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\agent.ps1 -AddSecret tornado -Token
    ```
 6. **Certificato della VM collector**: con il **nome DNS pubblico e un certificato di un'autorità pubblica** non c'è
    niente da fare, Windows lo riconosce da solo. Solo in laboratorio (certificato self-signed): sulla VM
-   `sudo grep TLS_FINGERPRINT /etc/inventoryone-collector/collector.conf`, poi copia il certificato sul server
+   `sudo grep TLS_FINGERPRINT /etc/inventoryone-collector/collector.conf`, poi copia il certificato sulla macchina satellite
    (la cartella `tls/` è riservata a Caddy: `install.sh` ne lascia una copia pubblica leggibile):
    ```powershell
    scp UTENTE@IP-COLLECTOR:/etc/inventoryone-collector/collector-public.crt .\collector.crt
@@ -66,8 +70,8 @@ satellite\
 7. **Prova:** dopo il ricevitore (punto 9) e un job Baramundi su un client, in `logs\agent.log` deve comparire
    «Inoltrato al collector» e «risposta 200». Senza client, per provare il collegamento col collector puoi mettere nel
    `config.json` un check (vedi «Check eseguiti dal satellite») e lanciare `.\agent.ps1 -DryRun`, poi `.\agent.ps1`.
-   Il server Baramundi deve poter uscire su Internet verso la VM collector sulla porta 443 (proxy: `send.proxy`).
-8. **Ogni giorno, come SYSTEM** (dopo i job Baramundi sui client, per esempio alle 03:00): rimanda i rapporti rimasti in
+   La macchina satellite deve poter uscire su Internet verso la VM collector sulla porta 443 (proxy: `send.proxy`).
+8. **Ogni giorno, come SYSTEM** (dopo i job Baramundi, per esempio alle 03:00): rimanda i rapporti rimasti in
    `in-arrivo\` (collector non raggiungibile) ed esegue gli eventuali check del `config.json`:
    ```powershell
    Register-ScheduledTask -TaskName 'InventoryOne Satellite giro' -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest `
@@ -80,7 +84,7 @@ satellite\
    ```
    Apre la porta 5660 solo dalla rete locale (regola firewall «InventoryOne satellite») e crea l'attività
    «InventoryOne Satellite», che avvia il ricevitore come SYSTEM all'avvio e lo riavvia se si ferma.
-   «Rete locale» è la sottorete del server: se i client gestiti da Baramundi stanno in altre reti, allargala, per
+   «Rete locale» è la sottorete di questa macchina: se i client gestiti da Baramundi stanno in altre reti, allargala, per
    esempio:
    ```powershell
    Set-NetFirewallRule -DisplayName 'InventoryOne satellite' -RemoteAddress 10.10.0.0/16, 192.168.50.0/24
@@ -102,13 +106,13 @@ check).
 | `send.secret` | nome della credenziale con il token (di solito `tornado`) |
 | `send.proxy` | proxy per raggiungere la VM collector (facoltativo) |
 | `satellite.port` | porta del ricevitore dei client (5660); senza questa sezione il ricevitore non c'è |
-| `checks` | **facoltativo**: check che il satellite esegue lui stesso (sotto). Di norma non c'è: i check li lancia Baramundi |
+| `checks` | **facoltativo**: check che il satellite esegue lui stesso (sotto). Di norma non c'è: i check li esegue Baramundi |
 
 Nel `config.json` non ci sono mai password: solo il **nome** della credenziale. JSON non ammette commenti: usa `note`.
 
 ### Check eseguiti dal satellite (facoltativo)
 
-Per far eseguire al satellite stesso un check (per esempio questo server, o un firewall raggiungibile da qui) si
+Per far eseguire al satellite stesso un check (per esempio questa macchina, o un firewall raggiungibile da qui) si
 aggiunge `checks` al `config.json`, e si copiano gli script (punto 3):
 
 ```json
@@ -136,8 +140,8 @@ aggiunge `checks` al `config.json`, e si copiano gli script (punto 3):
 .\agent.ps1 -ListSecrets                   # elenca i nomi
 .\agent.ps1 -RemoveSecret fw01-api
 ```
-Cifrate con DPAPI a livello di macchina: si decifrano solo su questo server (anche dall'attività pianificata come
-SYSTEM); `secrets\` è accessibile solo a SYSTEM e Amministratori. Copiare la cartella su un altro server non porta
+Cifrate con DPAPI a livello di macchina: si decifrano solo su questa macchina (anche dall'attività pianificata come
+SYSTEM); `secrets\` è accessibile solo a SYSTEM e Amministratori. Copiare la cartella su un'altra macchina non porta
 credenziali utilizzabili. Gli script le ricevono in variabili d'ambiente, mai sulla riga di comando.
 
 ## Comandi
@@ -188,7 +192,7 @@ L'ultimo resta in `logs\last-report.json`. Il contratto degli script è in `inve
 
 ## Python portabile
 
-`python\` **non è nel repository** (circa 30 MB di binari): lo crea `tools\Get-PortablePython.ps1` su un PC con Internet, poi si copia sul server insieme al resto. È Python 3.12.10 «embeddable» ufficiale (64 bit), con pip e le librerie di `scripts\requirements.txt`,
+`python\` **non è nel repository** (circa 30 MB di binari): lo crea `tools\Get-PortablePython.ps1` su un PC con Internet, poi si copia sulla macchina satellite insieme al resto. È Python 3.12.10 «embeddable» ufficiale (64 bit), con pip e le librerie di `scripts\requirements.txt`,
 circa 30 MB. `tools\Get-PortablePython.ps1` controlla lo **SHA-256** di tutto ciò che scarica (Python da python.org,
 pip da PyPI) e installa le librerie con `--require-hashes`: se un file non coincide si ferma e non tocca il Python
 esistente.

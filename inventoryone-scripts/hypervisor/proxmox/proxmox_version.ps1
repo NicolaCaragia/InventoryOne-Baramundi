@@ -1,7 +1,7 @@
 <#
     Check: versione di Proxmox VE e livello di patch, in sola lettura (API REST), per ogni nodo del cluster.
 
-    Va lanciato sul server Baramundi (il satellite), dove ci sono il Python portabile e la credenziale. Lo script
+    Va lanciato da un job Baramundi sulla macchina satellite, dove ci sono il Python portabile e la credenziale. Lo script
     richiama proxmox_version.py (stessa cartella) con il Python del satellite; non c'è niente da installare altrove.
 
     Due modi d'uso, stesso file (come windows_version.ps1):
@@ -10,7 +10,7 @@
          proxmox_version.ps1 -PveHost 10.0.0.5 -Fingerprint AB:CD:...
        su stdout {"machines": [ ... ]}, codice di uscita 0 (errore: messaggio su stderr, codice 2).
 
-    2. Da un job Baramundi sul server del satellite:
+    2. Da un job Baramundi sulla macchina satellite:
          powershell.exe -NoProfile -ExecutionPolicy Bypass -File proxmox_version.ps1 -PveHost 10.0.0.5 -Fingerprint AB:CD:... -SendTo http://localhost:5660/report
        legge i nodi e manda il rapporto al ricevitore del satellite. Codice di uscita 0 = rapporto arrivato,
        1 = non arrivato (il job Baramundi risulta fallito). Se la lettura fallisce, il satellite riceve comunque un
@@ -51,7 +51,7 @@ function Get-Credential-Satellite([string]$Name) {
     Add-Type -AssemblyName System.Security
     try {
         $bytes = [Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String((Get-Content $file -Raw).Trim()), $null, 'LocalMachine')
-    } catch { throw "Credenziale «$Name» non leggibile: lo script va lanciato sul server del satellite, come amministratore o SYSTEM" }
+    } catch { throw "Credenziale «$Name» non leggibile: lo script va lanciato sulla macchina satellite, come amministratore o SYSTEM" }
     [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
 }
 

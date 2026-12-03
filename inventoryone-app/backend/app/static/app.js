@@ -1044,9 +1044,9 @@ const showToken = (box, res, created) => {
     + '"send":   { "url": ' + JSON.stringify(res.send_url) + ', "secret": "tornado" }';
   const head = tkEl('p', 'tk-head', created ? L('Cliente ' + res.client + ' creato', 'Kunde ' + res.client + ' angelegt')
     : L('Nuovo token per ' + res.client, 'Neues Token für ' + res.client));
-  const note = tkEl('p', '', L('Configura il satellite sul server Baramundi del cliente. Il token si vede solo adesso: se lo perdi, ne crei uno nuovo dal dettaglio del cliente.',
-    'Konfigurieren Sie den Satelliten auf dem Baramundi-Server des Kunden. Das Token wird nur jetzt angezeigt: Wenn Sie es verlieren, erstellen Sie in den Kundendetails ein neues.'));
-  const l1 = tkEl('div', 'tk-lbl', L('1. Token (comando sul server Baramundi: ', '1. Token (Befehl auf dem Baramundi-Server: '));
+  const note = tkEl('p', '', L('Configura il satellite, la macchina del cliente che riceve dagli agent Baramundi e inoltra al collector. Il token si vede solo adesso: se lo perdi, ne crei uno nuovo dal dettaglio del cliente.',
+    'Konfigurieren Sie den Satelliten, den Rechner des Kunden, der von den Baramundi-Agents empfängt und an den Collector weiterleitet. Das Token wird nur jetzt angezeigt: Wenn Sie es verlieren, erstellen Sie in den Kundendetails ein neues.'));
+  const l1 = tkEl('div', 'tk-lbl', L('1. Token (comando sulla macchina satellite: ', '1. Token (Befehl auf dem Satelliten-Rechner: '));
   l1.append(tkEl('code', '', '.\\agent.ps1 -AddSecret tornado -Token'), ')');
   const inp = tkEl('input'); inp.readOnly = true; inp.value = res.token; inp.setAttribute('aria-label', 'Token');
   const cTok = tkEl('button', 'inv-btn', L('Copia', 'Kopieren')); cTok.type = 'button';

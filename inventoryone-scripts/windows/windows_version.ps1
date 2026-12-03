@@ -8,7 +8,7 @@
        su stdout {"machines": [ ... ]}, codice di uscita 0 (errore: messaggio su stderr, codice 2).
 
     2. Da un job Baramundi sui client (l'agent di Baramundi lo esegue sulla macchina):
-         powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows_version.ps1 -SendTo http://SRV-BARAMUNDI:5660/report
+         powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows_version.ps1 -SendTo http://SRV-SATELLITE:5660/report
        legge la macchina e manda il rapporto al ricevitore del satellite. Sul client non resta niente.
        Codice di uscita 0 = rapporto arrivato al satellite, 1 = non arrivato (il job Baramundi risulta fallito);
        quello che è successo è nell'output del job. Se la lettura fallisce, il satellite riceve comunque un rapporto
@@ -17,7 +17,7 @@
     -ComputerName   computer da interrogare via WinRM (CIM). Vuoto = questo computer.
                     Credenziali (facoltative): INV_USER / INV_PASSWORD dalla credenziale del check;
                     senza, si usa l'account con cui gira lo script.
-    -SendTo         indirizzo del ricevitore del satellite (http://<server Baramundi>:5660/report)
+    -SendTo         indirizzo del ricevitore del satellite (http://<macchina satellite>:5660/report)
 
     version = build completa con il livello di patch, es. 10.0.20348.2849 (Windows Server 2022, patch di novembre).
 #>

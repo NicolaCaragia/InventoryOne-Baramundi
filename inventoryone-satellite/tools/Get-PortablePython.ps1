@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Prepara il Python portabile dentro la cartella del satellite (python\): niente da installare sul server.
+    Prepara il Python portabile dentro la cartella del satellite (python\): niente da installare sulla macchina satellite.
 
 .DESCRIPTION
     - scarica da python.org la distribuzione «embeddable» ufficiale (zip, circa 10 MB), ne controlla lo SHA-256 e la
@@ -11,7 +11,7 @@
     - installa le librerie di scripts\requirements.txt con --require-hashes: ogni file scaricato deve avere l'hash
       scritto in requirements.txt, altrimenti l'installazione si ferma
 
-    Si lancia una volta, su un PC con Internet; poi la cartella del satellite si copia così com'è sul server
+    Si lancia una volta, su un PC con Internet; poi la cartella del satellite si copia così com'è sulla macchina satellite
     (che quindi non ha bisogno di Internet per Python). Rilanciarlo aggiorna le librerie.
 
     Gli hash vengono da fonti ufficiali: per Python l'indice di python.org usato dal Python install manager

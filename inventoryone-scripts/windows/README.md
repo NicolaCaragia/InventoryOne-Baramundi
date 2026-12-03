@@ -40,7 +40,7 @@ like `2025 · 24H2 · 26100.3775`. A PC (`workstation`) is kept only in the mach
 | Parameter | Meaning |
 |---|---|
 | `-ComputerName` | computer to query through WinRM (CIM). Empty = this computer |
-| `-SendTo` | address of the satellite's receiver (`http://<Baramundi server>:5660/report`). Without it the script prints `{"machines": [...]}` |
+| `-SendTo` | address of the satellite's receiver (`http://<satellite machine>:5660/report`). Without it the script prints `{"machines": [...]}` |
 
 Credentials (optional, only with `-ComputerName`): `INV_USER` / `INV_PASSWORD`, passed by the satellite from the check's
 `secret`. Without them the script uses the account it runs as.

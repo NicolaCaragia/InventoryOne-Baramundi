@@ -258,7 +258,7 @@ Il servizio parte **vuoto**. L'importazione da Excel/CSV non c'è ancora: è il 
 I dati possono arrivare da soli, dagli **agent** installati presso i clienti:
 
 ```
-satellite sul server Baramundi del cliente (repository inventoryone-satellite), che raccoglie anche i dati dei client gestiti da Baramundi
+satellite = macchina del cliente (repository inventoryone-satellite), che raccoglie i dati mandati dagli agent Baramundi dei client
    │  HTTPS
    ▼
 VM collector (repository inventoryone-collector: Caddy, Tornado, archivio, forwarder)

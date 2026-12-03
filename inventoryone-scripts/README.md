@@ -4,8 +4,8 @@ This repository holds **all** the check scripts, grouped by category. They do no
 
 - **On the clients**, from a **Baramundi job**: the script is placed in the Baramundi script folder and the Baramundi
   agent runs it on the machine with `-SendTo`; the result goes to the satellite's receiver. Nothing stays on the client.
-- **On the satellite** (the Baramundi server), as a check in its `config.json`, or as a Baramundi job that runs on the
-  Baramundi server itself (for example the Proxmox check, which needs an API credential). The script is **copied** into
+- **On the satellite machine**, as a check in its `config.json`, or as a Baramundi job that runs on the
+  satellite machine itself (for example the Proxmox check, which needs an API credential). The script is **copied** into
   the satellite's `scripts\` folder, keeping the same path (`"script": "firewall/fortinet/fortigate.py"`), with the
   satellite's `tools\Copy-Scripts.ps1`.
 
@@ -43,7 +43,7 @@ One command in the job, run by the Baramundi agent as the local system account:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<Baramundi script folder>\windows\windows_version.ps1" -SendTo http://BARAMUNDI-SRV:5660/report
 ```
 
-- the script reads the machine and sends the report to the satellite's receiver (which adds the customer code and name
+- the script reads the machine and sends the report to the satellite's receiver (which adds the customer code
   and forwards it to the collector);
 - exit code **0** = delivered to the satellite, **1** = not delivered: the Baramundi job shows as succeeded or failed;
   the reason is in the job output;
@@ -51,7 +51,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<Baramundi script folde
   collector side;
 - the machine identifier is the Windows `MachineGuid`.
 
-Requirements: the receiver running on the Baramundi server (README of `inventoryone-satellite`, `-SetupListener`) and
+Requirements: the receiver running on the satellite machine (README of `inventoryone-satellite`, `-SetupListener`) and
 port 5660 reachable from the clients. Schedule and targets are decided by the Baramundi job (for example every day at 02:30).
 
 **Rule for future scripts meant for the clients:** a single, self-contained `.ps1` file (no libraries next to it), with
@@ -81,7 +81,7 @@ To update a check, run `Copy-Scripts.ps1` again with the same `-Check`.
 | Script | What it reads | Arguments |
 |---|---|---|
 | `windows/windows_version.ps1` | Windows version with patch level (e.g. `10.0.26100.4349`), release (`24H2`), model, serial number, whether it is a VM, last boot. `kind`: `server` or `workstation`. Guide: [windows/README.md](windows/README.md) | `ComputerName` (optional): another computer via WinRM; without it, this one. Optional credential (`INV_USER`/`INV_PASSWORD`); without it, the account the script runs as. `SendTo`: address of the satellite's receiver (Baramundi job) |
-| `hypervisor/proxmox/proxmox_version.ps1` | Proxmox VE version and patch level (e.g. `9.2.2`), kernel and main packages, for every node of the cluster. Read-only API token with only `Sys.Audit`. Runs on the satellite server (portable Python). Guide: [hypervisor/proxmox/README.md](hypervisor/proxmox/README.md) | `PveHost`, `Port`, `Fingerprint` / `CaFile` / `Insecure` (lab only), `Secret` (credential on the satellite, default `proxmox-lettura`), `SendTo` |
+| `hypervisor/proxmox/proxmox_version.ps1` | Proxmox VE version and patch level (e.g. `9.2.2`), kernel and main packages, for every node of the cluster. Read-only API token with only `Sys.Audit`. Runs on the satellite machine (portable Python). Guide: [hypervisor/proxmox/README.md](hypervisor/proxmox/README.md) | `PveHost`, `Port`, `Fingerprint` / `CaFile` / `Insecure` (lab only), `Secret` (credential on the satellite, default `proxmox-lettura`), `SendTo` |
 | `esempi/esempio.ps1`, `esempi/esempio.py` | examples only | |
 
 ## The script contract

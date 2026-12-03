@@ -1,11 +1,11 @@
 # VM collector
 
-La VM **in cloud, nella tua DMZ**, che riceve i rapporti dei satelliti (il server **Baramundi** di ogni cliente, con
+La VM **in cloud, nella tua DMZ**, che riceve i rapporti dei satelliti (la macchina **satellite** di ogni cliente, con
 il repository `inventoryone-satellite`), li archivia e li scrive nel database di InventoryOne (PostgreSQL sulla VM ToolsCloud). È la sola
 macchina che i satelliti raggiungono, con un **nome DNS pubblico** sulla porta 443; il database non è esposto.
 
 ```
- Satellite = server Baramundi del cliente
+ Satellite = macchina del cliente (riceve dagli agent Baramundi)
    │  HTTPS 443, POST /event/inv-<CLIENTE>?token=…   {"day": "2026-11-27", "client": "ACME01", "report": "<JSON>"}
    ▼
 ┌─ VM collector ──────────────────────────────────────────────────────────────────────────────────┐
